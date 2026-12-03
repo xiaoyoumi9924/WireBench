@@ -1,0 +1,118 @@
+; C0506SIN  8254 硬件定时中断（256Hz）查 64 点正弦表驱动 TLC7528 输出 4Hz 光滑正弦波，Esc 退出。
+; 接线提示：18.432 kHz 接 CLK0，OUT0 接 MIR7。
+
+CODE SEGMENT
+ASSUME CS:CODE, DS:DGROUP, SS:DGROUP
+DGROUP GROUP DATA_SEG, STACK_SEG
+
+; 大模块：启动与初始化。安装 IRQ7 并配置 8254 产生 256Hz 样点中断。
+START:
+    MOV AX, DGROUP
+    MOV DS, AX
+    MOV BYTE PTR CS:SINE_IDX, 0
+
+    CLI
+    XOR AX, AX
+    MOV ES, AX
+    IN  AL, 21H
+    MOV OLD_MASK, AL
+    MOV AX, ES:[3CH]
+    MOV OLD_IRQ7_OFF, AX
+    MOV AX, ES:[3CH+2]
+    MOV OLD_IRQ7_SEG, AX
+    MOV WORD PTR ES:[3CH], OFFSET HANDLE_IRQ7
+    MOV WORD PTR ES:[3CH+2], CS
+
+    MOV DX, 0646H
+    MOV AL, 34H
+    OUT DX, AL
+    MOV DX, 0640H
+    MOV AX, 72
+    OUT DX, AL
+    MOV AL, AH
+    OUT DX, AL
+    MOV AL, 0AH
+    OUT 20H, AL
+    IN  AL, 20H
+    AND AL, 80H
+    MOV CS:SKIP_EDGE, AL
+
+    MOV AL, OLD_MASK
+    AND AL, 07FH
+    OUT 21H, AL
+    STI
+
+; 大模块：主循环。等待 Esc 退出，正弦波由 IRQ7 后台输出。
+MAIN_LOOP:
+    MOV AH, 01H
+    INT 16H
+    JZ  MAIN_LOOP
+    XOR AH, AH
+    INT 16H
+    CMP AL, 1BH
+    JNE MAIN_LOOP
+
+    CLI
+    MOV DX, 0646H
+    MOV AL, 30H
+    OUT DX, AL
+    MOV AL, OLD_MASK
+    OUT 21H, AL
+    XOR AX, AX
+    MOV ES, AX
+    MOV AX, OLD_IRQ7_OFF
+    MOV ES:[3CH], AX
+    MOV AX, OLD_IRQ7_SEG
+    MOV ES:[3CH+2], AX
+    STI
+    MOV AX, 4C00H
+    INT 21H
+
+; 大模块：IRQ7 中断处理。查表输出 64 点正弦样点并回卷索引。
+HANDLE_IRQ7:
+    PUSH AX
+    PUSH BX
+    PUSH DX
+    CMP BYTE PTR CS:SKIP_EDGE, 0
+    JE  OUT_SINE
+    MOV BYTE PTR CS:SKIP_EDGE, 0
+    JMP EOI_SIN
+OUT_SINE:
+    XOR BX, BX
+    MOV BL, CS:SINE_IDX
+    MOV AL, CS:SINE_CODE_TAB[BX]
+    MOV DX, 0600H
+    OUT DX, AL
+    INC BL
+    AND BL, 3FH
+    MOV CS:SINE_IDX, BL
+EOI_SIN:
+    MOV AL, 67H
+    OUT 20H, AL
+    POP DX
+    POP BX
+    POP AX
+    IRET
+
+SINE_IDX      DB 0
+SKIP_EDGE     DB 0
+SINE_CODE_TAB DB 128,140,152,165,176,188,199,209,218,226,234,240,245,250,253,254
+              DB 255,254,253,250,245,240,234,226,218,209,199,188,176,165,152,140
+              DB 128,115,103, 90, 79, 67, 56, 46, 37, 29, 21, 15, 10,  5,  2,  1
+              DB   0,  1,  2,  5, 10, 15, 21, 29, 37, 46, 56, 67, 79, 90,103,115
+
+CODE ENDS
+
+; 数据段：保存运行状态、缓冲区和程序需要的查找表。
+DATA_SEG SEGMENT WORD PUBLIC 'DATA'
+OLD_MASK     DB 0
+OLD_IRQ7_OFF DW 0
+OLD_IRQ7_SEG DW 0
+DATA_SEG ENDS
+
+; 堆栈段：预留 256 字节，供子程序调用或中断保存现场。
+STACK_SEG SEGMENT PARA STACK 'STACK'
+    DB 100H DUP (?)
+STACK_SEG ENDS
+
+END START

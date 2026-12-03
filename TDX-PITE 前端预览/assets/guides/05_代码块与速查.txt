@@ -1,0 +1,221 @@
+﻿代码块与排错速查
+=================
+方括号编号指可独立编译的完整模板。以下小段放到对应模板，变量、标号、
+寄存器和端口按上下文调整。所有 H 后缀立即数以 A…F 开头时前置 0，
+例如 0FFH。代码示例假定沿用讲义接线。
+
+01  基本读写 · E01B1
+    ; 从 A 口读到 AL，再把同一字节写到 B 口。
+    MOV DX, 0640H
+    IN  AL, DX
+    MOV DX, 0642H
+    OUT DX, AL
+  DX 放 I/O 地址，AL 放字节。内存数据用 MOV [SI],AL 或 MOV AL,[SI]。
+
+02  取指定开关 · E01O2
+    ; 用 02H 检查 K1，K1 低电平时跳到 K1_LOW。
+    TEST AL, 02H
+    JZ   K1_LOW
+  K1 掩码 02H；K0…K7 依次 01/02/04/08/10/20/40/80H。
+  想知道多位的值而非是否为 0，先 AND 留下目标位，再 CMP 或移到低位查表。
+
+03  两位查四项 · E01O3/V01K23
+    ; 保留 K3、K2，移到最低两位作为四项表的索引。
+    AND AL, 0CH
+    SHR AL, 1
+    SHR AL, 1
+    XLAT
+  进入前令 DS 指数据段，BX 指 4 项表。此例读 K3、K2，索引依次 0…3。
+  亮高四位 0F0H、低四位 0FH、全亮 0FFH、全灭 00H。
+
+04  8255 方式 0 初始化
+    ; 控制字 90H 将 8255 设为方式 0，A 口输入，B、C 口输出。
+    MOV DX, 0646H
+    MOV AL, 90H
+    OUT DX, AL
+  控制字 = 80H + A 输入时 10H + B 输入时 02H
+                 + PC7…4 输入时 08H + PC3…0 输入时 01H。
+  80H 全输出，90H A 入/B、C 出，81H A/B 出、PC 低四位入，
+  89H A/B 出、C 全入，99H A/C 入、B 出。每片 8255 只保留一个控制字。
+
+05  扩展 SRAM 字节/字循环 · E02O2/E02B1/C0207RAM
+    ; ES 指向外扩 SRAM，从指定偏移开始连续写入 16 个字节。
+    MOV AX, 8000H
+    MOV ES, AX
+    MOV SI, 0010H
+    MOV CX, 16
+    MOV AL, 20H
+WRITE_NEXT:
+    MOV ES:[SI], AL
+    INC SI
+    INC AL
+    LOOP WRITE_NEXT
+  DS 若用于数据段，外部 SRAM 经 ES 访问。改写字时用 AX、ADD SI,2、
+  INC AX。运行前保证 CX≥1，CX=0 直接进 LOOP 会回卷。
+
+06  IRQ 安装和屏蔽 · E03B1/E03B2
+    ; 关中断后保存旧向量和掩码，再安装 IRQ7 并只放通对应位。
+    CLI
+    XOR AX, AX
+    MOV ES, AX
+    IN  AL, 21H
+    MOV OLD_MASK, AL
+    MOV AX, ES:[0FH*4]
+    MOV OLD_OFF, AX
+    MOV AX, ES:[0FH*4+2]
+    MOV OLD_SEG, AX
+    MOV WORD PTR ES:[0FH*4], OFFSET HANDLE_IRQ7
+    MOV WORD PTR ES:[0FH*4+2], CS
+    MOV AL, OLD_MASK
+    AND AL, 07FH
+    OUT 21H, AL
+    STI
+  OLD_* 定义在已初始化的 DS 数据段。IRQ6 向量 0EH，单独放通用 BFH；
+  同时放通 IRQ6/7 用 3FH。掩码以旧值为底，保留系统串口 IRQ4。
+  退出按原模板在 CLI 下恢复掩码和向量，再 STI。
+
+07  ISR 记录事件再返回 · E03B1
+    ; 中断只记录事件，发 EOI 并恢复 AX 后用 IRET 返回。
+HANDLE_IRQ7:
+    PUSH AX
+    INC BYTE PTR CS:PENDING
+    MOV AL, 67H
+    OUT 20H, AL
+    POP AX
+    IRET
+PENDING DB 0
+  这段只适合不会堆到 256 个的低速触发。ISR 保护用到的寄存器，
+  IRQ6 的特定 EOI 是 66H，IRQ7 是 67H。打印、长延时、串口等待留在主循环。
+  主循环取事件时用短临界区，更新完及时恢复中断。
+
+08  循环灯或逐位点亮 · E03O1/E06O1
+    ; 循环左移时从最高位移出的灯码回到最低位。
+    ROL AL, 1
+  往高位循环用 ROL，往低位循环用 ROR。
+  改成从 D0 逐个增加时用 SHL AL,1 然后 OR AL,01H，从 AL=0 开始，
+  得 01/03/07/0F/1F/3F/7F/FFH。输出前保存新灯码。
+
+09  ADC 启动 → 查询 → 读取 · E04O2
+    ; 写 ADC 端口启动转换，确认 EOC 完成后再读采样值。
+    MOV DX, 0600H
+    XOR AL, AL
+    OUT DX, AL
+    MOV DX, 0644H
+WAIT_EOC_LOW:
+    IN  AL, DX
+    TEST AL, 01H
+    JNZ WAIT_EOC_LOW
+WAIT_EOC_HIGH:
+    IN  AL, DX
+    TEST AL, 01H
+    JZ  WAIT_EOC_HIGH
+    MOV DX, 0600H
+    IN  AL, DX
+  PC0 必须接 EOC。延时法看 E04B1，EOC 中断法看 E04O3。
+  无法保证及时读到低电平的组合要实测超时或改中断。监视的变量用 PUBLIC。
+
+10  无符号阈值 · V04LEVEL
+    ; AL 是无符号样值，低于 80H 时用 JB 跳转。
+    CMP AL, 80H
+    JB  BELOW_THRESHOLD
+  AL 在 00H…FFH，低于阈值用 JB。边界是否相等按题目改 JB/JBE。
+  若需保留原 ADC 样本，先 MOV VALUE,AL 再算灯码。
+  双阈值例：≥90H 开灯，≤70H 关灯，中间区保留旧状态。
+
+11  DAC 样点写出 · E05B1/C0405DAC
+    ; 把 AL 中的样点送给 DAC，保持到下次写入。
+    MOV DX, 0600H
+    OUT DX, AL
+  循环序列：锯齿 0…255；方波 0 保持 N 个样点、255 保持 M 个样点；
+  三角先升后降；阶梯用 E05B1 的 STAIRCASE。输出函数保留外层计数 CX。
+
+12  8254 方式 2 定时 · E06O1/E08O2
+    ; 设通道 0 为方式 2，18432 按低字节、高字节两次送入。
+    MOV DX, 0606H
+    MOV AL, 34H
+    OUT DX, AL
+    MOV DX, 0600H
+    MOV AX, 18432
+    OUT DX, AL
+    MOV AL, AH
+    OUT DX, AL
+  通道 0、先低再高、方式 2、二进制=34H；方式 3=36H；
+  通道 1 方式 3=76H；通道 2 方式 3=0B6H。
+  N≈f×T；实际 T=N/f。二进制 16 位 0000H 表示 65536，
+  方式 2/3 选 2…65536。18.432kHz 下 0.5/1/2 秒分别用
+  9216/18432/36864（2400H/4800H/9000H）。
+  1MHz 出 1 秒超出单级；用 1000×1000，OUT0→CLK1，看 OUT1。
+  1MHz 出 0.5 秒可用 1000×500。若需要中断，沿用模板对初次边沿的处理。
+
+13  按键脉冲次数 · E06B1
+    ; 通道 0 用方式 0，按此例的首拍装载规则写入次数减一。
+    MOV DX, 0606H
+    MOV AL, 10H
+    OUT DX, AL
+    MOV DX, 0600H
+    MOV AL, 4
+    OUT DX, AL
+  仅适用 E06B1 的低字节方式 0 和“第一拍装载”的实现。按 5 次时写 4，
+  ISR 完成后重装。使用不同装载方式时先验证第 N 次触发和第二轮。
+
+14  8251 串口就绪 · E07B2/E07O1
+    ; 查询 TxRDY，准备好以后才能向 8251 发送数据。
+    MOV DX, 0602H
+WAIT_TX:
+    IN  AL, DX
+    TEST AL, 01H
+    JZ  WAIT_TX
+  RxRDY 用 02H。异步 16 倍时钟、8N1 方式字=4EH，8E1=7EH。
+  8254 通道 2 初值=1843200/(16×波特率)，1200/4800/9600/19200
+  分别用 96/24/12/6。改帧格式同时核对双方设置。
+  状态错误位：PE=08H、OE=10H、FE=20H。组合题可改成非阻塞轮询，
+  当前未就绪就回主循环，下一轮再检查。地图上标出 TXD、RXD 与板内时钟。
+
+15  数码管表和位码 · E08B2/V08FIXED
+    ; 按位选选定目标数码管，段码决定实际亮哪些段。
+SEG_CODES DB 3FH,06H,5BH,4FH,66H,6DH,7DH,07H
+          DB 7FH,6FH,77H,7CH,39H,5EH,79H,71H
+DIGIT_MASKS DB 0FEH,0FDH,0FBH,0F7H,0EFH,0DFH
+  段码索引 0…F，位码从 X1 到 X6。显示一位时先灭旧段，写低有效位选，
+  再写新段并短驻留。一帧完马上扫下一帧。长达一秒的忙等会让屏闪。
+
+16  处理一个去抖键 · E09B1/V09EDIT
+    ; 先处理稳定的新按键事件，再根据键值更新显示缓冲。
+    CALL REFRESH_DISPLAY
+    CALL GET_KEY_EVENT
+    JC   MAIN_LOOP
+    CMP  AL, 0FH
+    JE   ON_F
+  低四位为键值 0…F。例程在同一键稳定数帧且已松手后才报告新键。
+  调用前沿用模板的 DS 和显示缓冲。如果把按键直接放进中断，
+  保留定时刷新和去抖所需的节拍。
+
+17  秒变分和秒 · E10B1
+    ; 无符号总秒数除以 60，商是分钟，余数是秒。
+    MOV AX, BX
+    XOR DX, DX
+    MOV CX, 60
+    DIV CX
+  输入 BX=总秒数，输出 AX=整分钟、DX=秒余数，接 TWO_DECIMAL_DIGITS
+  写显示缓冲。暂停只停扣秒，持续显示刷新。共享状态以完整快照读出。
+
+TDX-PTE 上机排错顺序
+  无法加载      检查电源、COM 选择、端口测试与当前源文件；看编译/结果区。
+                路径换可写英文目录，双击第一条编译报错，修完再编译/链接。
+  编译成功但灯灭  先用确定的 FFH 输出验 B 口，再读 A 口。比对 8255 CS、端口地址、
+                XA1/XA2、控制字、PB 到灯位序。确认程序已运行且无断点。
+  中断永远不进   查脉冲/OUT/EOC 有没有变化，再查 MIR、向量、IMR、STI。
+  中断只进一次   看 ISR 是否执行 EOI、IRET，及新的上升沿是否到达。
+                若用方式 0，确认 REARM_COUNTER 是否重新装载。
+  ADC 恒定或卡住 调 ADJ 看 VALUE，再查 INn、A/B/C、时钟、EOC 接线和掩码。
+                刚启动仍是上一轮完成的高电平，查询法需确认本轮低→高。
+  示波器没波形   先查输出是否真存在，再查辅助 ADC 的 CS=IOY3、
+                CLK/IN0、地和虚拟示波器是否启动。边沿对不上再调时基。
+  数码管乱码闪烁 先查 A 位选/B 段、低有效和段位顺序。用 8 测七段；
+                换位先消隐；确认主循环没被串口查询、长延时或显示 ISR 卡住。
+  键盘错位      分别按 0、3、C、F 校验每角；检查 Y1…Y4、扫列 X1…X4；
+                连续重复则查去抖和松手逻辑。只在按下时采到低电平。
+  串口不回收    检查 TXD→RXD、8251 的 CLK、8254 通道 2 初值和状态位。
+                源/目标查看完整段:偏移，不能只比较一屏默认地址。
+  内存值错位    看 DS/ES、偏移、用 AL 还是 AX、步长、BLE#/BHE#；
+                字 1234H 在低地址是 34H，高一字节是 12H。

@@ -1,0 +1,115 @@
+; M72  用 8254 每秒触发 IRQ7，使 LED 奇偶位按 55H 与 AAH 交替闪烁，Esc 退出。
+; 接线提示：18.432 kHz 接 CLK0，OUT0 接 MIR7。
+
+CODE SEGMENT
+ASSUME CS:CODE, DS:DGROUP, SS:DGROUP
+DGROUP GROUP DATA_SEG, STACK_SEG
+
+; 大模块：启动与初始化。配置 8255、安装 IRQ7 并启动 8254 1Hz 节拍。
+START:
+    MOV AX, DGROUP
+    MOV DS, AX
+    MOV DX, 0646H
+    MOV AL, 80H
+    OUT DX, AL
+    MOV AL, 55H
+    MOV CS:ALT_PAT, AL
+    MOV DX, 0642H
+    OUT DX, AL
+
+    CLI
+    XOR AX, AX
+    MOV ES, AX
+    IN  AL, 21H
+    MOV OLD_MASK, AL
+    MOV AX, ES:[3CH]
+    MOV OLD_VECTOR_OFF, AX
+    MOV AX, ES:[3CH+2]
+    MOV OLD_VECTOR_SEG, AX
+    MOV WORD PTR ES:[3CH], OFFSET HANDLE_IRQ7
+    MOV WORD PTR ES:[3CH+2], CS
+
+    MOV DX, 0606H
+    MOV AL, 34H
+    OUT DX, AL
+    MOV DX, 0600H
+    MOV AX, 18432
+    OUT DX, AL
+    MOV AL, AH
+    OUT DX, AL
+    MOV AL, 0AH
+    OUT 20H, AL
+    IN  AL, 20H
+    AND AL, 80H
+    MOV CS:SKIP_EDGE, AL
+
+    MOV AL, OLD_MASK
+    AND AL, 7FH
+    OUT 21H, AL
+    STI
+
+; 大模块：主循环。查询 Esc 退出。
+MAIN_LOOP:
+    MOV AH, 01H
+    INT 16H
+    JZ  MAIN_LOOP
+    XOR AH, AH
+    INT 16H
+    CMP AL, 1BH
+    JNE MAIN_LOOP
+
+    CLI
+    MOV AL, OLD_MASK
+    OUT 21H, AL
+    XOR AX, AX
+    MOV ES, AX
+    MOV AX, OLD_VECTOR_OFF
+    MOV ES:[3CH], AX
+    MOV AX, OLD_VECTOR_SEG
+    MOV ES:[3CH+2], AX
+    MOV DX, 0642H
+    XOR AL, AL
+    OUT DX, AL
+    STI
+    MOV AX, 4C00H
+    INT 21H
+
+; 大模块：IRQ7 中断处理。每秒对 55H/AAH 按位异或翻转。
+HANDLE_IRQ7:
+    PUSH AX
+    PUSH DX
+    CMP BYTE PTR CS:SKIP_EDGE, 0
+    JE  FLIP_ALT
+    MOV BYTE PTR CS:SKIP_EDGE, 0
+    JMP ALT_EOI
+FLIP_ALT:
+    MOV AL, CS:ALT_PAT
+    XOR AL, 0FFH
+    MOV CS:ALT_PAT, AL
+    MOV DX, 0642H
+    OUT DX, AL
+ALT_EOI:
+    MOV AL, 67H
+    OUT 20H, AL
+    POP DX
+    POP AX
+    IRET
+
+ALT_PAT   DB 55H
+SKIP_EDGE DB 0
+
+CODE ENDS
+
+; 数据段：保存运行状态、缓冲区和程序需要的查找表。
+DATA_SEG SEGMENT WORD PUBLIC 'DATA'
+OLD_MASK       DB 0
+OLD_VECTOR_OFF DW 0
+OLD_VECTOR_SEG DW 0
+DATA_SEG ENDS
+
+; 堆栈段：预留 256 字节，供子程序调用或中断保存现场。
+STACK_SEG SEGMENT PARA STACK 'STACK'
+    DB 100H DUP (?)
+STACK_SEG ENDS
+
+END START

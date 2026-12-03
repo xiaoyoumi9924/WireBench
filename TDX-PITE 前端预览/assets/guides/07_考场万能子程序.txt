@@ -1,0 +1,193 @@
+TDX-PITE 考场万能子程序库
+=========================
+以下 8 个子程序均为纯 8086 合法指令，可直接粘贴到现有模板的 CODE 段中使用。
+使用前确认 DATA_SEG 段已定义 SEG_CODES（0..F 共阴极段码表）或 DISPLAY_BUF。
+
+01  8 位无符号数 (0..255) -> 3 位十进制段码写入 DS:DI..DI+2
+    ; 入口: AL = 0..255, DS:DI = 目标缓冲区首址 (写百位/十位/个位)
+    ; 破坏: AX, BX, CL
+BYTE_TO_DEC3 PROC NEAR
+    XOR AH, AH
+    MOV CL, 100
+    DIV CL                      ; AL = 百位, AH = 余数 (0..99)
+    XOR BX, BX
+    MOV BL, AL
+    MOV AL, SEG_CODES[BX]
+    MOV [DI], AL
+
+    MOV AL, AH
+    XOR AH, AH
+    MOV CL, 10
+    DIV CL                      ; AL = 十位, AH = 个位
+    MOV BL, AL
+    MOV AL, SEG_CODES[BX]
+    MOV [DI+1], AL
+    MOV BL, AH
+    MOV AL, SEG_CODES[BX]
+    MOV [DI+2], AL
+    RET
+BYTE_TO_DEC3 ENDP
+
+02  8 位无符号数 (00..FFH) -> 2 位十六进制段码写入 DS:DI..DI+1
+    ; 入口: AL = 8 位字节, DS:DI = 目标缓冲区首址
+    ; 破坏: AX, BX
+BYTE_TO_HEX2 PROC NEAR
+    MOV AH, AL
+    SHR AL, 1
+    SHR AL, 1
+    SHR AL, 1
+    SHR AL, 1
+    XOR BX, BX
+    MOV BL, AL
+    MOV AL, SEG_CODES[BX]
+    MOV [DI], AL
+
+    MOV BL, AH
+    AND BL, 0FH
+    MOV AL, SEG_CODES[BX]
+    MOV [DI+1], AL
+    RET
+BYTE_TO_HEX2 ENDP
+
+03  ADC0809 原码 (0..255) -> 电压 X.XX V (0.00..5.00V) 带小数点段码写入 DS:DI..DI+2
+    ; 原理: V*100 = AL * 500 / 255，最高位段码 OR 80H 点亮小数点 Dp
+    ; 入口: AL = ADC 采样值, DS:DI = 目标缓冲区首址
+    ; 破坏: AX, BX, CX, DX
+ADC_TO_VOLT3 PROC NEAR
+    XOR AH, AH
+    MOV CX, 500
+    MUL CX                      ; DX:AX = AL * 500 (最大 127500)
+    MOV CX, 255
+    DIV CX                      ; AX = 0..500
+
+    XOR DX, DX
+    MOV CX, 100
+    DIV CX                      ; AL = 整数位 (0..5), DX = 小数两位 (0..99)
+    XOR BX, BX
+    MOV BL, AL
+    MOV AL, SEG_CODES[BX]
+    OR  AL, 80H                 ; 点亮小数点
+    MOV [DI], AL
+
+    MOV AX, DX
+    MOV CL, 10
+    DIV CL                      ; AL = 十分位, AH = 百分位
+    MOV BL, AL
+    MOV AL, SEG_CODES[BX]
+    MOV [DI+1], AL
+    MOV BL, AH
+    MOV AL, SEG_CODES[BX]
+    MOV [DI+2], AL
+    RET
+ADC_TO_VOLT3 ENDP
+
+04  8 位无符号数 -> 屏幕打印 2 位十六进制字符 (INT 10H AH=01H)
+    ; 入口: AL = 要打印的字节
+    ; 破坏: AX
+PRINT_HEX_BYTE PROC NEAR
+    PUSH AX
+    SHR AL, 1
+    SHR AL, 1
+    SHR AL, 1
+    SHR AL, 1
+    CALL PRINT_HEX_NIBBLE
+    POP AX
+    AND AL, 0FH
+    CALL PRINT_HEX_NIBBLE
+    RET
+PRINT_HEX_BYTE ENDP
+
+PRINT_HEX_NIBBLE PROC NEAR
+    ADD AL, '0'
+    CMP AL, '9'
+    JBE PHN_OUT
+    ADD AL, 7                   ; 'A' - ('9' + 1) = 7
+PHN_OUT:
+    MOV AH, 01H
+    INT 10H
+    RET
+PRINT_HEX_NIBBLE ENDP
+
+05  8 位无符号数 -> 屏幕打印 3 位十进制字符 (INT 10H AH=01H)
+    ; 入口: AL = 0..255
+    ; 破坏: AX, CX
+PRINT_DEC_BYTE PROC NEAR
+    XOR AH, AH
+    MOV CL, 100
+    DIV CL                      ; AL = 百位, AH = 余数
+    PUSH AX
+    ADD AL, '0'
+    MOV AH, 01H
+    INT 10H
+    POP AX
+
+    MOV AL, AH
+    XOR AH, AH
+    MOV CL, 10
+    DIV CL                      ; AL = 十位, AH = 个位
+    PUSH AX
+    ADD AL, '0'
+    MOV AH, 01H
+    INT 10H
+    POP AX
+
+    MOV AL, AH
+    ADD AL, '0'
+    MOV AH, 01H
+    INT 10H
+    RET
+PRINT_DEC_BYTE ENDP
+
+06  16 位无符号数 (0..65535) -> 屏幕打印 4 位十六进制 (INT 10H)
+    ; 入口: AX = 16 位无符号数
+    ; 破坏: AX
+PRINT_HEX_WORD PROC NEAR
+    PUSH AX
+    MOV AL, AH
+    CALL PRINT_HEX_BYTE
+    POP AX
+    CALL PRINT_HEX_BYTE
+    RET
+PRINT_HEX_WORD ENDP
+
+07  开关上升沿检测 (从 0 变 1 时只触发一次，适合拨动开关计数/切模式)
+    ; 需要 DATA_SEG 中定义 PREV_SW DB 0
+    ; 入口: AL = 本次从 8255 读出的开关字节
+    ; 出口: AL = 本次刚从 0 变 1 的位掩码 (例如 K0 刚拨高则 AL=01H)
+DETECT_RISING_EDGE PROC NEAR
+    MOV AH, AL                  ; 保存本次状态
+    MOV BL, PREV_SW
+    NOT BL                      ; 旧状态取反
+    AND AL, BL                  ; 新=1 且 旧=0 -> 上升沿
+    MOV PREV_SW, AH             ; 更新旧状态
+    RET
+DETECT_RISING_EDGE ENDP
+
+08  8251 非阻塞单字节发送/接收轮询 (不阻塞数码管动态扫描)
+    ; 需要 DATA_SEG 中定义 TX_PENDING DB 0, TX_BYTE DB 0
+    ; 每次主循环调用一次：若 TX_PENDING=1 且 TxRDY=1 则发出；
+    ; 若 RxRDY=1 则返回 CF=0 且 AL=收到字节，否则返回 CF=1。
+POLL_8251_NONBLOCK PROC NEAR
+    CMP TX_PENDING, 0
+    JE  P8251_CHECK_RX
+    MOV DX, 0602H
+    IN  AL, DX
+    TEST AL, 01H                ; TxRDY
+    JZ  P8251_CHECK_RX
+    MOV AL, TX_BYTE
+    MOV DX, 0600H
+    OUT DX, AL
+    MOV TX_PENDING, 0
+P8251_CHECK_RX:
+    MOV DX, 0602H
+    IN  AL, DX
+    TEST AL, 02H                ; RxRDY
+    JZ  P8251_NO_RX
+    MOV DX, 0600H
+    IN  AL, DX
+    CLC
+    RET
+P8251_NO_RX:
+    STC
+    RET
+POLL_8251_NONBLOCK ENDP

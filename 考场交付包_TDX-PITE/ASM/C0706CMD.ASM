@@ -1,0 +1,265 @@
+; C0706CMD  同片 8254 双通道共存：串口指令 S/P/R 经 8251 回环远程启停清零数码管秒计数器。
+; 接线提示：TXD 接 RXD，18.432 kHz 接 CLK0，OUT0 接 MIR7。
+
+CODE SEGMENT
+ASSUME CS:CODE, DS:DGROUP, SS:DGROUP
+DGROUP GROUP DATA_SEG, STACK_SEG
+
+; 大模块：启动与初始化。配置 8254 CH0/CH2、8251、8255 及 IRQ7。
+START:
+    MOV AX, DGROUP
+    MOV DS, AX
+    MOV BYTE PTR CS:RUN_FLAG, 0
+    MOV WORD PTR CS:SEC_CNT, 0
+
+    ; 配置 8254 CH2（9600 波特）与 8251（8N1）。
+    MOV DX, 0646H
+    MOV AL, 0B6H
+    OUT DX, AL
+    MOV DX, 0644H
+    MOV AX, 12
+    OUT DX, AL
+    MOV AL, AH
+    OUT DX, AL
+
+    MOV DX, 0602H
+    XOR AL, AL
+    OUT DX, AL
+    OUT DX, AL
+    OUT DX, AL
+    MOV AL, 40H
+    OUT DX, AL
+    MOV AL, 4EH
+    OUT DX, AL
+    MOV AL, 37H
+    OUT DX, AL
+
+    ; 初始化 8255：向控制口写入 81H，方式 0，A、B 口输出，C 口高四位输出、低四位输入。
+    MOV DX, 0686H
+    MOV AL, 81H
+    OUT DX, AL
+    CALL BLANK_DISPLAY
+
+    CLI
+    XOR AX, AX
+    MOV ES, AX
+    IN  AL, 21H
+    MOV OLD_MASK, AL
+    MOV AX, ES:[3CH]
+    MOV OLD_IRQ7_OFF, AX
+    MOV AX, ES:[3CH+2]
+    MOV OLD_IRQ7_SEG, AX
+    MOV WORD PTR ES:[3CH], OFFSET HANDLE_IRQ7
+    MOV WORD PTR ES:[3CH+2], CS
+
+    ; 配置同片 8254 CH0 产生 1Hz 定时中断。
+    MOV DX, 0646H
+    MOV AL, 34H
+    OUT DX, AL
+    MOV DX, 0640H
+    MOV AX, 18432
+    OUT DX, AL
+    MOV AL, AH
+    OUT DX, AL
+    MOV AL, 0AH
+    OUT 20H, AL
+    IN  AL, 20H
+    AND AL, 80H
+    MOV CS:SKIP_EDGE, AL
+
+    MOV AL, OLD_MASK
+    AND AL, 07FH
+    OUT 21H, AL
+    STI
+
+; 大模块：主循环。刷新四位秒计数，非阻塞经 8251 收发 S/P/R 指令。
+MAIN_LOOP:
+    CALL BUILD_DISPLAY
+    CALL REFRESH_DISPLAY
+
+    MOV AH, 01H
+    INT 16H
+    JZ  CHECK_RX
+    XOR AH, AH
+    INT 16H
+    CMP AL, 1BH
+    JE  QUIT
+    MOV BL, AL
+    MOV DX, 0602H
+    IN  AL, DX
+    TEST AL, 01H
+    JZ  CHECK_RX
+    MOV AL, BL
+    MOV DX, 0600H
+    OUT DX, AL
+
+CHECK_RX:
+    MOV DX, 0602H
+    IN  AL, DX
+    TEST AL, 02H
+    JZ  MAIN_LOOP
+    MOV DX, 0600H
+    IN  AL, DX
+    MOV AH, 01H
+    INT 10H
+
+    CMP AL, 'S'
+    JE  CMD_START
+    CMP AL, 's'
+    JE  CMD_START
+    CMP AL, 'P'
+    JE  CMD_PAUSE
+    CMP AL, 'p'
+    JE  CMD_PAUSE
+    CMP AL, 'R'
+    JE  CMD_RESET
+    CMP AL, 'r'
+    JE  CMD_RESET
+    JMP MAIN_LOOP
+
+CMD_START:
+    MOV BYTE PTR CS:RUN_FLAG, 1
+    JMP MAIN_LOOP
+CMD_PAUSE:
+    MOV BYTE PTR CS:RUN_FLAG, 0
+    JMP MAIN_LOOP
+CMD_RESET:
+    CLI
+    MOV BYTE PTR CS:RUN_FLAG, 0
+    MOV WORD PTR CS:SEC_CNT, 0
+    STI
+    JMP MAIN_LOOP
+
+QUIT:
+    CLI
+    MOV DX, 0646H
+    MOV AL, 30H
+    OUT DX, AL
+    MOV AL, OLD_MASK
+    OUT 21H, AL
+    XOR AX, AX
+    MOV ES, AX
+    MOV AX, OLD_IRQ7_OFF
+    MOV ES:[3CH], AX
+    MOV AX, OLD_IRQ7_SEG
+    MOV ES:[3CH+2], AX
+    STI
+    CALL BLANK_DISPLAY
+    MOV AX, 4C00H
+    INT 21H
+
+; 子程序：把四位十进制秒数格式化到 DISPLAY_BUF[2..5]。
+BUILD_DISPLAY PROC NEAR
+    MOV BYTE PTR DISPLAY_BUF[0], 00H
+    MOV BYTE PTR DISPLAY_BUF[1], 00H
+    CLI
+    MOV AX, CS:SEC_CNT
+    STI
+    MOV SI, 5
+    MOV CX, 4
+SPLIT_SEC:
+    XOR DX, DX
+    MOV BX, 10
+    DIV BX
+    MOV BX, DX
+    MOV DL, SEG_CODES[BX]
+    MOV DISPLAY_BUF[SI], DL
+    DEC SI
+    LOOP SPLIT_SEC
+    RET
+BUILD_DISPLAY ENDP
+
+; 大模块：IRQ7 中断处理（运行状态下每秒加一，满 10000 归零）。
+HANDLE_IRQ7:
+    PUSH AX
+    CMP BYTE PTR CS:SKIP_EDGE, 0
+    JE  STEP_R
+    MOV BYTE PTR CS:SKIP_EDGE, 0
+    JMP EOI_R
+STEP_R:
+    CMP BYTE PTR CS:RUN_FLAG, 0
+    JE  EOI_R
+    MOV AX, CS:SEC_CNT
+    INC AX
+    CMP AX, 10000
+    JB  SV_R
+    XOR AX, AX
+SV_R:
+    MOV CS:SEC_CNT, AX
+EOI_R:
+    MOV AL, 67H
+    OUT 20H, AL
+    POP AX
+    IRET
+
+RUN_FLAG  DB 0
+SKIP_EDGE DB 0
+SEC_CNT   DW 0
+
+; 子程序：依次刷新各位数码管，让缓冲区内容连续显示。
+REFRESH_DISPLAY PROC NEAR
+    XOR SI, SI
+REFRESH_NEXT:
+    MOV AL, DISPLAY_BUF[SI]
+    MOV AH, DIGIT_MASKS[SI]
+    CALL SHOW_DIGIT
+    CALL HOLD_DIGIT
+    INC SI
+    CMP SI, 6
+    JB  REFRESH_NEXT
+    CALL BLANK_DISPLAY
+    RET
+REFRESH_DISPLAY ENDP
+
+; 子程序：换位前先关显示，再送段码和位选，避免换位时串亮。
+SHOW_DIGIT PROC NEAR
+    MOV DX, 0682H
+    XCHG AL, AH
+    PUSH AX
+    XOR AL, AL
+    OUT DX, AL
+    POP AX
+    MOV DX, 0680H
+    OUT DX, AL
+    MOV DX, 0682H
+    MOV AL, AH
+    OUT DX, AL
+    RET
+SHOW_DIGIT ENDP
+
+; 子程序：关闭所有位选，使数码管熄屏。
+BLANK_DISPLAY PROC NEAR
+    MOV AX, 0FF00H
+    CALL SHOW_DIGIT
+    RET
+BLANK_DISPLAY ENDP
+
+; 子程序：消耗指定的循环次数，保持当前位稳定亮起。
+HOLD_DIGIT PROC NEAR
+    PUSH CX
+    MOV CX, 2400
+DISPLAY_DELAY:
+    LOOP DISPLAY_DELAY
+    POP CX
+    RET
+HOLD_DIGIT ENDP
+
+CODE ENDS
+
+; 数据段：保存运行状态、缓冲区和程序需要的查找表。
+DATA_SEG SEGMENT WORD PUBLIC 'DATA'
+OLD_MASK     DB 0
+OLD_IRQ7_OFF DW 0
+OLD_IRQ7_SEG DW 0
+DIGIT_MASKS   DB 0FEH, 0FDH, 0FBH, 0F7H, 0EFH, 0DFH
+SEG_CODES     DB 3FH, 06H, 5BH, 4FH, 66H, 6DH, 7DH, 07H
+              DB 7FH, 6FH, 77H, 7CH, 39H, 5EH, 79H, 71H
+DISPLAY_BUF   DB 6 DUP(0)
+DATA_SEG ENDS
+
+; 堆栈段：预留 256 字节，供子程序调用或中断保存现场。
+STACK_SEG SEGMENT PARA STACK 'STACK'
+    DB 100H DUP (?)
+STACK_SEG ENDS
+
+END START

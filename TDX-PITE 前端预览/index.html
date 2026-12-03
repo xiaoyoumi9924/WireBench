@@ -1,0 +1,859 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="离线识别 TDX-PITE 微机接口实验题，查看接线清单、参考代码和待补要求。">
+<title>微机实验助手</title>
+<link rel="stylesheet" href="style.css">
+<script src="exam-engine.js" defer></script>
+<script src="baodi-data.js" defer></script>
+<script src="asm-sources.js" defer></script>
+<script src="asm-encoding.js" defer></script>
+<script src="preview.js" defer></script>
+<script src="reference-data.js" defer></script>
+<script src="diagnostic-data.js" defer></script>
+<script src="library-wiring.js" defer></script>
+<script src="recognition.js" defer></script>
+<script src="library-content.js" defer></script>
+<script src="library-combination-questions.js" defer></script>
+<script src="library-module-additions.js" defer></script>
+<script src="practice-data.js" defer></script>
+<script src="support.js" defer></script>
+<script src="practice.js" defer></script>
+</head>
+<body>
+<svg class="symbols" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true">
+  <symbol id="i-chip" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2.2"/><rect x="9.5" y="9.5" width="5" height="5" rx="0.8"/><path d="M9 2.5v3.5M12 2.5v3.5M15 2.5v3.5M9 18v3.5M12 18v3.5M15 18v3.5M2.5 9H6M2.5 12H6M2.5 15H6M18 9h3.5M18 12h3.5M18 15h3.5"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.2"/><path d="m15.5 15.5 4.8 4.8"/></symbol>
+  <symbol id="i-tray" viewBox="0 0 24 24"><path d="M3 13h5l2 3h4l2-3h5M3 13l3-8h12l3 8v6H3z"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v15m-6-6 6 6 6-6"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M10 4v16m0-8h11"/></symbol>
+  <symbol id="i-grid-4" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 5.5v14M3 5.5c3.5-1.8 6-1.8 9 0 3-1.8 5.5-1.8 9 0v13.5c-3.5-1.8-6-1.8-9 0-3-1.8-5.5-1.8-9 0Z"/></symbol>
+  <symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76Z"/></symbol>
+  <symbol id="i-calc" viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M9 7h6m-6 4h1m4 0h1m-6 3h1m4 0h1m-6 3h1m4 0h1"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 4 2c-1 .7-1.5 1.2-1.5 2.5m0 3h.01"/></symbol>
+  <symbol id="i-library-flask" viewBox="0 0 24 24"><path d="M9 3h6m-5 0v7l-6 9a1.4 1.4 0 0 0 1.2 2h13.6A1.4 1.4 0 0 0 20 19l-6-9V3M7 16h10"/></symbol>
+  <symbol id="i-local" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="13" rx="2"/><path d="M7 21h10m-5-3v3m-3-10 2 2 4-4"/></symbol>
+  <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 6m-2-6V5m0 6h6"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8.1 8.1 0 0 0-15.5-2m-.5-4v4h4M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 7-5 5 5 5m8-10 5 5-5 5m-2-14-4 18"/></symbol>
+  <symbol id="i-wire" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="12" r="2.5"/><path d="M8.5 6h3.5a3 3 0 0 1 3 3v0a3 3 0 0 0 3 3M8.5 18h3.5a3 3 0 0 0 3-3"/></symbol>
+  <symbol id="i-branch" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="4.5" rx="1"/><rect x="3.5" y="16.5" width="6" height="4.5" rx="1"/><rect x="14.5" y="16.5" width="6" height="4.5" rx="1"/><path d="M12 7.5V12m-5.5 4.5V13a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v3.5"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 4H6a2 2 0 0 0-2 2v10"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-4-4 4 4 4-4M5 16v4h14v-4"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+  <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.2 2.4 2.4 4.8-5"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 8v5m0 3h.01M10.3 4.9 3.1 17.5A1.7 1.7 0 0 0 4.6 20h14.8a1.7 1.7 0 0 0 1.5-2.5L13.7 4.9a2 2 0 0 0-3.4 0Z"/></symbol>
+  <symbol id="i-alert-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v4.5m0 3.5h.01"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></symbol>
+  <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M20 12H5m6-6-6 6 6 6"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M13 4h7v7m0-7-9 9m8 0v6H5V5h6"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-wave" viewBox="0 0 24 24"><path d="M2 16h5V7h5v9h5V7h5"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5M9 13h6M9 17h4M9 9h2"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 4.5-9 4.5-9-4.5Z"/><path d="m3 12 9 4.5 9-4.5M3 16.5 12 21l9-4.5"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></symbol>
+  <symbol id="i-clipboard-check" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4.5h6v2.5H9zM9 13l2.2 2.2L15.5 11"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.8"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 15-4.5-4.5L7 20"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
+  <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6m-5 3h4M12 3a6 6 0 0 0-3.8 10.6c.6.5 1 1.2 1.1 2l.1.4h5.2l.1-.4c.1-.8.5-1.5 1.1-2A6 6 0 0 0 12 3Z"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m9.5 9.5 5 5m0-5-5 5"/></symbol>
+  <symbol id="i-display" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 17v3m-4 0h8"/></symbol>
+  <symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="2.5" y="5.5" width="19" height="13" rx="2"/><path d="M7 10h.01m3.3 0h.01m3.3 0h.01m3.3 0h.01M7 14h.01m3 0h4m3 0h.01"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="m9.7 3-.6 2.3-2.1 1.2-2.3-.6L2.5 9.6l1.7 1.7v2.4l-1.7 1.7 2.2 3.7 2.3-.6 2.1 1.2.6 2.3h4.6l.6-2.3 2.1-1.2 2.3.6 2.2-3.7-1.7-1.7v-2.4l1.7-1.7-2.2-3.7-2.3.6-2.1-1.2-.6-2.3Z"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M3 6h6m4 0h8M3 12h12m4 0h2M3 18h4m4 0h10"/><circle cx="11" cy="6" r="2"/><circle cx="17" cy="12" r="2"/><circle cx="9" cy="18" r="2"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3"/></symbol>
+  <symbol id="i-plug" viewBox="0 0 24 24"><path d="M7 3v5m10-5v5M5 8h14v4a7 7 0 0 1-14 0V8Zm7 11v3"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 22V3m0 1c5-4 9 4 15 0v10c-6 4-10-4-15 0"/></symbol>
+  <symbol id="i-hand" viewBox="0 0 24 24"><path d="M9 13V5a2 2 0 0 1 4 0v6l4 1a3 3 0 0 1 2 3l-1 6H9l-5-7a1.7 1.7 0 0 1 2.7-1.9L9 15"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 4v16m8-16v16"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="m7 4 13 8-13 8Z"/></symbol>
+  <symbol id="i-panel-left" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 9l-3 3 3 3"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+</svg>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar" aria-label="主导航">
+    <a class="identity" href="#recognize" aria-label="微机实验助手首页" title="TDX-PITE 微机接口考场助手">
+      <svg class="icon sidebar-mark" aria-hidden="true"><use href="#i-chip" xlink:href="#i-chip"/></svg>
+      <span class="brand"><strong class="wordmark">TDX-PITE</strong><small>微机接口考场助手</small></span>
+    </a>
+    <nav class="main-nav" aria-label="主要功能">
+      <a href="#recognize" data-page="recognize" aria-current="page" title="智能识别"><svg class="icon" aria-hidden="true"><use href="#i-home" xlink:href="#i-home"/></svg><span>智能识别</span></a>
+      <a href="#library" data-page="library" title="资料查阅"><svg class="icon" aria-hidden="true"><use href="#i-book" xlink:href="#i-book"/></svg><span>资料查阅</span></a>
+      <a href="#troubleshoot" data-page="troubleshoot" title="问题修复"><svg class="icon" aria-hidden="true"><use href="#i-wrench" xlink:href="#i-wrench"/></svg><span>问题修复</span></a>
+      <a href="#practice" data-page="practice" title="考前演练"><svg class="icon" aria-hidden="true"><use href="#i-clock" xlink:href="#i-clock"/></svg><span>考前演练</span></a>
+    </nav>
+    <div class="sidebar-status">
+      <i class="status-dot" aria-hidden="true"></i>
+      <strong>离线可用</strong>
+      <button type="button" class="sidebar-collapse-btn" id="sidebar-collapse" aria-label="收起侧边栏" aria-pressed="false" title="收起侧边栏（适合 1024px / 半屏对照）">
+        <svg class="icon" aria-hidden="true"><use href="#i-panel-left" xlink:href="#i-panel-left"/></svg>
+      </button>
+    </div>
+  </aside>
+  <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+  <div class="workspace">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button type="button" class="sidebar-toggle" id="sidebar-toggle" aria-label="切换侧边导航" aria-controls="sidebar" aria-expanded="false">
+          <svg class="icon" aria-hidden="true"><use href="#i-menu" xlink:href="#i-menu"/></svg>
+        </button>
+        <nav class="breadcrumb" aria-label="当前位置">
+          <span class="crumb-root">工作空间</span>
+          <span class="crumb-sep" aria-hidden="true">/</span>
+          <strong class="crumb-current" id="topbar-current">智能识别</strong>
+        </nav>
+      </div>
+      <div class="topbar-right">
+        <a class="topbar-tool-link" href="#tools/asm-lint"><svg class="icon" aria-hidden="true"><use href="#i-calc" xlink:href="#i-calc"/></svg><span>速算与排雷</span></a>
+        <span class="topbar-offline"><i class="status-dot" aria-hidden="true"></i>离线模式</span>
+      </div>
+    </header>
+    <main class="frame" id="main">
+      <section id="recognize" class="page">
+        <form id="recognition-form" class="rec-input" novalidate>
+          <img class="rec-hero" src="assets/recognition-hero.png" alt="" width="353" height="165">
+          <h1 id="recognize-heading"><span class="rec-icon"><svg class="icon" aria-hidden="true"><use href="#i-doc" xlink:href="#i-doc"/></svg></span>智能识别</h1>
+          <label class="rec-visually-hidden" for="problem">实验题目原文</label>
+          <textarea id="problem" rows="8" placeholder="粘贴题干，或输入题名、题号、ASM 编号" spellcheck="false" maxlength="4000" aria-describedby="problem-status"></textarea>
+          <div class="rec-input-info">
+            <div class="rec-input-meta">
+              <span id="problem-chars">0 / 4000 字</span>
+              <button type="button" id="problem-clear" class="text-button">清空</button>
+            </div>
+          </div>
+          <div class="rec-submit">
+            <button type="submit" class="btn primary recognize-button" title="Ctrl / ⌘ + Enter">
+              <svg class="icon" aria-hidden="true"><use href="#i-search" xlink:href="#i-search"/></svg>识别题目
+            </button>
+            <p id="problem-status" role="status"></p>
+          </div>
+          <ol class="rec-intro-steps" aria-label="识别步骤">
+            <li><span>1</span>粘贴题目</li><li><span>2</span>自动匹配模板</li><li><span>3</span>查看接线与 ASM</li>
+          </ol>
+        </form>
+
+        <div id="rec-no-match" class="rec-dialog-backdrop" hidden>
+          <section class="rec-no-match-panel" role="alertdialog" aria-modal="true" aria-labelledby="rec-no-match-title" aria-describedby="rec-no-match-message">
+            <h2 id="rec-no-match-title">暂未匹配到题型</h2>
+            <p id="rec-no-match-message"></p>
+            <button type="button" class="btn primary" id="rec-no-match-close">返回修改</button>
+          </section>
+        </div>
+
+        <section id="result-body" aria-label="识别详情" hidden>
+          <header class="rec-result-head">
+            <span class="rec-icon"><svg class="icon" aria-hidden="true"><use href="#i-doc" xlink:href="#i-doc"/></svg></span>
+            <div class="rec-result-heading">
+              <div class="rec-title-line">
+                <h1 id="result-title" tabindex="-1"></h1>
+                <span id="result-badge" class="result-badge"></span>
+              </div>
+              <p id="result-modules" class="rec-hardware"></p>
+              <p id="rec-partial-demo" hidden></p>
+              <button id="rec-gap-link" class="rec-gap-link" type="button" hidden></button>
+            </div>
+            <div class="rec-result-actions">
+              <a class="btn" id="rec-bank-link" href="#library" hidden><svg class="icon" aria-hidden="true"><use href="#i-book" xlink:href="#i-book"/></svg><span id="rec-bank-link-label">查看题库原题</span></a>
+              <button type="button" class="btn" id="toggle-prompt-btn" aria-controls="rec-original" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="#i-doc" xlink:href="#i-doc"/></svg><span id="toggle-prompt-label">查看原题</span></button>
+              <button type="button" class="btn" id="switch-prompt-btn"><svg class="icon" aria-hidden="true"><use href="#i-refresh" xlink:href="#i-refresh"/></svg>重新识别</button>
+            </div>
+          </header>
+          <section id="rec-original" class="rec-card rec-reveal" aria-labelledby="rec-original-title" hidden>
+            <h2 id="rec-original-title" tabindex="-1">原题</h2>
+            <p id="rec-original-text"></p>
+          </section>
+
+          <div class="rec-toolbar">
+            <div class="tabs answer-tabs" role="tablist" aria-label="识别结果详情">
+              <button class="tab" id="result-tab-wiring" data-result-tab="wiring" type="button" role="tab" aria-selected="true" aria-controls="result-wiring"><svg class="icon" aria-hidden="true"><use href="#i-plug" xlink:href="#i-plug"/></svg>接线清单</button>
+              <button class="tab" id="result-tab-asm" data-result-tab="asm" type="button" role="tab" tabindex="-1" aria-selected="false" aria-controls="result-asm"><svg class="icon" aria-hidden="true"><use href="#i-code" xlink:href="#i-code"/></svg>ASM 代码</button>
+              <button class="tab" id="result-tab-verify" data-result-tab="verify" type="button" role="tab" tabindex="-1" aria-selected="false" aria-controls="result-verify"><svg class="icon" aria-hidden="true"><use href="#i-clipboard-check" xlink:href="#i-clipboard-check"/></svg>题目解析</button>
+            </div>
+            <div id="rec-wire-progress-box" class="rec-wire-progress-box">
+              <span id="rec-wire-progress-label">接线进度</span>
+              <div class="rec-progress-track" id="rec-progress-track" role="progressbar" aria-labelledby="rec-wire-progress-label" aria-valuemin="0"><span id="rec-progress-fill"></span></div>
+              <span id="result-wire-progress" role="status"><strong>0</strong> / 0</span>
+            </div>
+          </div>
+
+          <div id="result-wiring" role="tabpanel" aria-labelledby="result-tab-wiring">
+            <div class="rec-panel-grid rec-wiring-grid library-wire-layout">
+              <section class="rec-card rec-schematic" aria-labelledby="rec-schematic-title">
+                <header class="rec-card-head">
+                  <span class="rec-icon"><svg class="icon" aria-hidden="true"><use href="#i-wire" xlink:href="#i-wire"/></svg></span>
+                  <h2 id="rec-schematic-title">完整接线图</h2>
+                  <button class="btn library-zoom" id="rec-diagram-zoom" type="button" aria-pressed="false" aria-controls="pin-diagram" hidden>放大</button>
+                </header>
+                <div class="library-schematic-canvas" id="rec-pin-visual" role="region" aria-label="接线图画布" hidden>
+                  <div id="pin-diagram" class="library-schematic-frames"></div>
+                </div>
+                <p id="rec-diagram-empty" class="rec-wiring-caveat" hidden>暂无可绘制的接线。</p>
+              </section>
+
+              <section class="rec-card rec-wires" aria-labelledby="rec-wiring-title">
+                <header class="rec-card-head">
+                  <span class="rec-icon"><svg class="icon" aria-hidden="true"><use href="#i-doc" xlink:href="#i-doc"/></svg></span>
+                  <h2 id="rec-wiring-title">接线清单</h2>
+                  <span class="rec-warning rec-safety"><svg class="icon" aria-hidden="true"><use href="#i-alert" xlink:href="#i-alert"/></svg>断电后接线</span>
+                </header>
+                <p id="rec-wiring-caveat" class="rec-wiring-caveat" hidden></p>
+                <div id="result-wire-list" class="rec-wire-groups"></div>
+              </section>
+            </div>
+          </div>
+
+          <div id="result-asm" role="tabpanel" aria-labelledby="result-tab-asm" hidden>
+            <div class="rec-panel-grid rec-asm-grid">
+              <section class="rec-card rec-asm-card" aria-labelledby="rec-asm-title">
+                <header class="rec-card-head">
+                  <span class="rec-icon"><svg class="icon" aria-hidden="true"><use href="#i-code" xlink:href="#i-code"/></svg></span>
+                  <h2 id="rec-asm-title">参考程序</h2>
+                  <button class="btn primary" id="result-copy" type="button"><svg class="icon" aria-hidden="true"><use href="#i-copy" xlink:href="#i-copy"/></svg>复制完整代码</button>
+                </header>
+                <p role="status" class="answer-feedback" id="result-feedback" hidden></p>
+                <div class="rec-editor">
+                  <div class="rec-editor-top">
+                    <span><svg class="icon" aria-hidden="true"><use href="#i-doc" xlink:href="#i-doc"/></svg><strong id="result-filename"></strong></span>
+                    <span id="result-lines" aria-label="可见代码行"></span>
+                  </div>
+                  <div class="listing result-listing" id="result-code" tabindex="0" aria-label="完整 ASM 源码"></div>
+                </div>
+              </section>
+            </div>
+          </div>
+
+          <div id="result-verify" class="rec-analysis" role="tabpanel" aria-labelledby="result-tab-verify" hidden>
+            <section class="rec-card rec-analysis-main" aria-label="解题流程与运行检查">
+              <ol class="rec-analysis-flow" id="rec-analysis-flow" aria-label="处理流程" hidden></ol>
+              <section class="rec-analysis-signals" id="rec-analysis-signals" aria-labelledby="rec-analysis-signals-title" hidden>
+                <h2 id="rec-analysis-signals-title">关键信号</h2>
+                <ul id="rec-analysis-signal-list"></ul>
+              </section>
+              <div class="rec-analysis-summary">
+                <section id="rec-task-main" aria-labelledby="rec-analysis-method-title" hidden>
+                  <h2 id="rec-analysis-method-title">实现思路</h2>
+                  <p id="rec-analysis-method"></p>
+                </section>
+                <section id="rec-task-check" aria-labelledby="rec-task-check-label" hidden>
+                  <h2 id="rec-task-check-label"></h2>
+                  <p id="rec-task-check-text"></p>
+                </section>
+              </div>
+              <section class="rec-analysis-notes" id="rec-analysis-notes" aria-labelledby="rec-analysis-notes-title" hidden>
+                <h2 id="rec-analysis-notes-title"><svg class="icon" aria-hidden="true"><use href="#i-alert" xlink:href="#i-alert"/></svg>待核对要点</h2>
+                <ul id="rec-task-notes"></ul>
+              </section>
+              <div class="rec-analysis-links" id="rec-analysis-links">
+                <button type="button" class="btn" id="rec-to-wiring">查看对应接线<svg class="icon" aria-hidden="true"><use href="#i-arrow" xlink:href="#i-arrow"/></svg></button>
+                <button type="button" class="btn" id="rec-to-asm">查看 ASM 代码<svg class="icon" aria-hidden="true"><use href="#i-arrow" xlink:href="#i-arrow"/></svg></button>
+              </div>
+            </section>
+            <section class="rec-card rec-analysis-hardware" id="rec-analysis-hardware" aria-labelledby="rec-analysis-hardware-title" hidden>
+              <h2 id="rec-analysis-hardware-title">核心硬件参数</h2>
+              <dl id="rec-analysis-params"></dl>
+              <section class="rec-analysis-bench" id="rec-analysis-bench" aria-labelledby="rec-analysis-bench-title" hidden>
+                <h3 id="rec-analysis-bench-title">上箱要点</h3>
+                <p id="rec-analysis-bench-text"></p>
+              </section>
+            </section>
+          </div>
+        </section>
+      </section>
+
+  <section id="workbench" class="page" hidden>
+    <div class="intro">
+      <div><h1>代码拼装工作台</h1><p>选模板、填参数，同步生成 ASM 和接线清单。</p></div>
+      <button class="btn reset" id="reset" type="button"><svg class="icon" aria-hidden="true"><use href="#i-reset" xlink:href="#i-reset"/></svg>恢复默认参数</button>
+    </div>
+    <div class="bench">
+      <aside class="rail" aria-label="模板">
+        <h2>实验模板</h2>
+        <label class="find"><svg class="icon" aria-hidden="true"><use href="#i-search" xlink:href="#i-search"/></svg><input id="template-search" type="search" placeholder="搜索题名或芯片" aria-label="搜索题名或芯片"></label>
+        <ul class="templates" id="templates">
+          <li><button type="button" class="template" data-seconds="2" aria-pressed="true"><code class="template-id">V06LED2S</code><strong>定时累加点灯</strong><small>8254 × 8259 × 8255</small><svg class="icon" aria-hidden="true"><use href="#i-chevron" xlink:href="#i-chevron"/></svg></button></li>
+          <li><button type="button" class="template" data-seconds="1" aria-pressed="false"><code class="template-id">E06O1</code><strong>每秒增加一盏灯</strong><small>实验 06 / 选做 1</small><svg class="icon" aria-hidden="true"><use href="#i-chevron" xlink:href="#i-chevron"/></svg></button></li>
+        </ul>
+        <p id="template-empty" class="empty" hidden>没有匹配的模板，试试「8254」或「点灯」。</p>
+        <a class="library-link" href="#library/01">浏览全部 10 个实验 <svg class="icon" aria-hidden="true"><use href="#i-arrow" xlink:href="#i-arrow"/></svg></a>
+        <div class="rail-source"><svg class="icon" aria-hidden="true"><use href="#i-book" xlink:href="#i-book"/></svg><div><strong>资料来源</strong><a href="assets/微机系统与接口实验讲义（2026版）.pdf" target="_blank" rel="noopener">微机系统与接口实验讲义</a><small>2026 版</small></div></div>
+      </aside>
+      <section class="setup" aria-labelledby="preset-title">
+        <div class="setup-top">
+          <div class="step small-step"><span>1</span>配置参数</div>
+          <h2 id="preset-title">定时累加点灯</h2>
+          <p id="preset-description">每隔 2 秒，从 D0 开始多点亮一盏灯。</p>
+          <div class="signal" aria-label="信号链路"><code>8254</code><svg class="icon" aria-hidden="true"><use href="#i-arrow" xlink:href="#i-arrow"/></svg><code>8259</code><svg class="icon" aria-hidden="true"><use href="#i-arrow" xlink:href="#i-arrow"/></svg><code>8255</code><svg class="icon" aria-hidden="true"><use href="#i-arrow" xlink:href="#i-arrow"/></svg><span>LED</span></div>
+        </div>
+        <form class="parameters" id="parameters" novalidate>
+          <fieldset>
+            <legend>定时设置</legend>
+            <div class="pair">
+              <label>板载时钟<input id="clock" type="text" value="18.432 kHz" data-hz="18432" readonly></label>
+              <label>点灯间隔<span class="unit"><input id="interval" type="number" min="0.0001085" max="3.55556" step="any" value="2" required aria-describedby="parameter-error"><span>秒</span></span></label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>扩展片选</legend>
+            <div class="pair">
+              <div><label for="pit">8254 定时器</label><select id="pit"><option value="0">IOY0（片选 0）</option><option value="1">IOY1（片选 1）</option><option value="2">IOY2（片选 2）</option><option value="3">IOY3（片选 3）</option></select></div>
+              <div><label for="ppi">8255 并行接口</label><select id="ppi" aria-describedby="parameter-error"><option value="0">IOY0（片选 0）</option><option value="1" selected>IOY1（片选 1）</option><option value="2">IOY2（片选 2）</option><option value="3">IOY3（片选 3）</option></select></div>
+            </div>
+          </fieldset>
+          <p id="parameter-error" class="error" role="alert" hidden></p>
+          <div class="readout">
+            <div><div>计数初值</div><strong class="number" id="ticks">36,864</strong><code id="ticks-hex">9000H</code></div>
+            <div><div>8254 控制字</div><strong class="number" id="timer-control">34H</strong><small>方式 2 / 通道 0</small></div>
+          </div>
+          <button class="btn primary generate" type="submit"><svg class="icon" aria-hidden="true"><use href="#i-code" xlink:href="#i-code"/></svg>生成代码与接线<svg class="icon tail" aria-hidden="true"><use href="#i-arrow" xlink:href="#i-arrow"/></svg></button>
+        </form>
+      </section>
+      <section class="output" aria-labelledby="output-title">
+        <div class="output-header"><h2 class="step" id="output-title"><span>2</span>核对输出</h2><span class="sync" id="sync" role="status"><svg class="icon" aria-hidden="true"><use href="#i-check" xlink:href="#i-check"/></svg><span>与当前参数一致</span></span></div>
+        <div class="tabs" role="tablist" aria-label="输出内容">
+          <button class="tab" id="tab-code" type="button" role="tab" aria-controls="panel-code" aria-selected="true"><svg class="icon" aria-hidden="true"><use href="#i-code" xlink:href="#i-code"/></svg>ASM 代码</button>
+          <button class="tab" id="tab-wiring" type="button" role="tab" aria-controls="panel-wiring" aria-selected="false" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-wire" xlink:href="#i-wire"/></svg>接线核对</button>
+        </div>
+        <div id="panel-code" role="tabpanel" aria-labelledby="tab-code">
+          <div class="editor">
+            <div class="editor-top">
+              <span class="filename"><svg class="icon" aria-hidden="true"><use href="#i-code" xlink:href="#i-code"/></svg><code id="filename">V06LED2S.ASM</code></span>
+              <button class="snippet" id="snippet" type="button" aria-pressed="false">查看完整代码<svg class="icon" aria-hidden="true"><use href="#i-chevron" xlink:href="#i-chevron"/></svg></button>
+            </div>
+            <div class="listing" id="listing" tabindex="0" aria-label="ASM 定时器配置片段"></div>
+            <div class="editor-bottom">
+              <span id="code-range">定时器配置片段</span>
+              <span>MASM <span class="sep"></span> 8086</span>
+            </div>
+          </div>
+          <div class="export">
+            <button class="btn" type="button" id="copy"><svg class="icon" aria-hidden="true"><use href="#i-copy" xlink:href="#i-copy"/></svg>复制代码</button>
+            <button class="btn primary" type="button" id="export"><svg class="icon" aria-hidden="true"><use href="#i-download" xlink:href="#i-download"/></svg>导出 ASM</button>
+          </div>
+          <p class="copy-feedback" id="copy-feedback" role="status" hidden></p>
+        </div>
+        <div id="panel-wiring" role="tabpanel" aria-labelledby="tab-wiring" hidden>
+          <div class="wire-head"><span><svg class="icon" aria-hidden="true"><use href="#i-alert" xlink:href="#i-alert"/></svg>断电后接线</span><a href="assets/FIG/P66.png" target="_blank" rel="noopener">查看实验 6 原图<svg class="icon" aria-hidden="true"><use href="#i-out" xlink:href="#i-out"/></svg></a></div>
+          <div class="wire-table" aria-label="接线清单">
+            <div class="wire-label"><span>起点</span><span>终点</span><small id="wire-progress">0 / 5 已核对</small></div>
+            <label><div><small>板载时钟</small><code>18.432 kHz</code></div><i></i><div><small>8254 定时器</small><code>CLK0</code></div><input type="checkbox" aria-label="板载时钟接 8254 CLK0"></label>
+            <label><div><small>8254 定时器</small><code>OUT0</code></div><i></i><div><small>系统主 8259</small><code>MIR7</code></div><input type="checkbox" aria-label="8254 OUT0 接系统主 8259 MIR7"></label>
+            <label><div><small>系统片选</small><code id="wire-pit">IOY0</code></div><i></i><div><small>8254 定时器</small><code>CS</code></div><input type="checkbox" aria-label="核对 8254 片选"></label>
+            <label><div><small>系统片选</small><code id="wire-ppi">IOY1</code></div><i></i><div><small>8255 并行接口</small><code>CS</code></div><input type="checkbox" aria-label="核对 8255 片选"></label>
+            <label><div><small>8255 并行接口</small><code>PB0…PB7</code></div><i></i><div><small>LED 模块</small><code>D0…D7</code></div><input type="checkbox" aria-label="8255 PB0 至 PB7 连接 LED D0 至 D7"></label>
+          </div>
+          <details class="bus"><summary>展开共用总线与实验 1 接线图</summary><p>按讲义为 8254 和 8255 接上数据线 <code>XD0</code> 至 <code>XD7</code>、地址线 <code>XA1/XA2</code>，以及 IOW#、IOR#。检查共地与 GATE0 板载上拉。</p><a href="assets/FIG/P48.png" target="_blank" rel="noopener">查看实验 1 原图</a></details>
+        </div>
+      </section>
+    </div>
+    <section class="acceptance" aria-labelledby="acceptance-title">
+      <div class="acceptance-title"><svg class="icon" aria-hidden="true"><use href="#i-wave" xlink:href="#i-wave"/></svg><div><h2 id="acceptance-title">上箱验收</h2><p>按时间核对灯码</p></div></div>
+      <div class="samples" id="samples">
+        <div class="sample"><span><strong class="sample-time">2 秒</strong><code>01H</code></span><div class="lamps" data-lit="1" aria-label="D0 亮"></div></div>
+        <div class="sample"><span><strong class="sample-time">4 秒</strong><code>03H</code></span><div class="lamps" data-lit="2" aria-label="D0 和 D1 亮"></div></div>
+        <div class="sample"><span><strong class="sample-time">6 秒</strong><code>07H</code></span><div class="lamps" data-lit="3" aria-label="D0 至 D2 亮"></div></div>
+      </div>
+      <div class="pin-order"><code>D7</code><span>高位到低位</span><code>D0</code></div>
+    </section>
+  </section>
+      <section id="library" class="page secondary" aria-labelledby="library-page-title" hidden>
+        <header class="library-page-header">
+          <h1 id="library-page-title"><svg class="icon" aria-hidden="true"><use href="#i-book" xlink:href="#i-book"/></svg>资料查阅</h1>
+          <div class="library-quick-search" role="group" aria-labelledby="library-quick-search-label">
+            <span id="library-quick-search-label">快捷搜索</span>
+            <button type="button" data-library-query="8255" aria-pressed="false">8255</button>
+            <button type="button" data-library-query="8254" aria-pressed="false">8254</button>
+            <button type="button" data-library-query="ADC0809" aria-pressed="false">ADC0809</button>
+            <button type="button" data-library-query="数码管" aria-pressed="false">数码管</button>
+          </div>
+        </header>
+        <form class="library-search-group" id="library-search-form" role="search" aria-label="全库搜索">
+          <label class="library-search-box" for="library-search">
+            <svg class="icon" aria-hidden="true"><use href="#i-search" xlink:href="#i-search"/></svg>
+            <input id="library-search" type="search" placeholder="搜索实验、芯片、功能或源码编号…" aria-label="搜索全库资料">
+          </label>
+          <button type="submit" class="btn primary library-search-submit"><svg class="icon" aria-hidden="true"><use href="#i-search" xlink:href="#i-search"/></svg>搜索</button>
+        </form>
+
+        <div class="support-shell library-shell">
+          <aside class="support-rail library-rail surface-card" aria-label="资料索引">
+            <div class="library-rail-head">
+              <h2 class="library-rail-title"><svg class="icon" aria-hidden="true"><use href="#i-list" xlink:href="#i-list"/></svg><span id="library-rail-heading">实验目录</span></h2>
+              <span id="library-count" class="list-count" aria-live="polite"></span>
+            </div>
+            <label class="library-search-box library-rail-search" for="library-directory-search">
+              <svg class="icon" aria-hidden="true"><use href="#i-search" xlink:href="#i-search"/></svg>
+              <input id="library-directory-search" type="search" placeholder="在实验中搜索…" aria-label="筛选当前资料目录">
+            </label>
+            <div class="library-mode-pills" role="group" aria-label="资料类别">
+              <button type="button" data-library-mode="experiments" data-base-label="实验" aria-pressed="true"><span>实验</span></button>
+              <button type="button" data-library-mode="combinations" data-base-label="组合" aria-pressed="false"><span>组合</span></button>
+              <button type="button" data-library-mode="baodi" data-base-label="基础模块" aria-pressed="false"><span>基础模块</span></button>
+            </div>
+            <label class="library-module-filter" id="library-module-filter" for="library-module-group" hidden>
+              <span>按功能筛选</span>
+              <select id="library-module-group"><option value="all">全部功能</option></select>
+            </label>
+            <ul class="support-list" id="library-list"></ul>
+            <p class="empty" id="library-empty" hidden>当前分类没有匹配的资料。</p>
+          </aside>
+
+          <article id="library-detail" class="support-detail library-detail surface-card" aria-labelledby="library-title">
+            <header class="library-detail-header">
+              <img class="library-header-chip" src="assets/library-chip-8255.png" alt="" aria-hidden="true">
+              <div class="library-banner">
+                <div class="library-banner-main">
+                  <span class="library-id-badge" id="library-badge"></span>
+                  <h2 id="library-title"></h2>
+                </div>
+              </div>
+
+              <div class="tabs library-tabs" id="library-tabs" role="tablist" aria-label="资料详情">
+                <button class="tab" id="library-tab-overview" type="button" role="tab" data-library-tab="overview" aria-controls="library-overview" aria-selected="true"><svg class="icon" aria-hidden="true"><use href="#i-doc" xlink:href="#i-doc"/></svg><span id="library-tab-overview-label">题目要求</span></button>
+                <button class="tab" id="library-tab-figures" type="button" role="tab" data-library-tab="figures" aria-controls="library-figures" aria-selected="false" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-wire" xlink:href="#i-wire"/></svg><span>接线图</span></button>
+                <button class="tab" id="library-tab-source" type="button" role="tab" data-library-tab="source" aria-controls="library-source" aria-selected="false" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-code" xlink:href="#i-code"/></svg><span id="library-tab-source-label">ASM 源码</span></button>
+              </div>
+            </header>
+
+            <div id="library-overview" role="tabpanel" aria-labelledby="library-tab-overview">
+              <div id="library-notes"></div>
+            </div>
+
+            <div id="library-figures" role="tabpanel" aria-labelledby="library-tab-figures" hidden>
+              <div class="library-wire-toolbar">
+                <div class="library-plan-picker" id="library-plan-picker">
+                  <label for="library-wire-plan">接线方案</label>
+                  <select id="library-wire-plan"></select>
+                </div>
+                <div id="figure-picker" class="figure-picker" role="group" aria-label="讲义页"></div>
+                <a id="library-pdf" class="btn" href="assets/微机系统与接口实验讲义（2026版）.pdf" target="_blank" rel="noopener">打开讲义 PDF<svg class="icon" aria-hidden="true"><use href="#i-out" xlink:href="#i-out"/></svg></a>
+                <a id="library-wire-source" class="btn"></a>
+              </div>
+              <div id="library-wire-view"></div>
+              <section id="library-original" class="library-original" aria-labelledby="diagram-caption" hidden>
+                <div class="library-original-head">
+                  <h3 id="diagram-caption" tabindex="-1"></h3>
+                  <a id="figure-original" class="btn" target="_blank" rel="noopener">打开高清原图</a>
+                  <a id="library-hide-original" class="btn">收起</a>
+                </div>
+                <img id="library-diagram" src="assets/FIG/P66.png" alt="" loading="lazy">
+                <p id="library-diagram-error" hidden>讲义原图读取失败，可打开 PDF 跳转到同一页。</p>
+              </section>
+            </div>
+
+            <div id="library-source" role="tabpanel" aria-labelledby="library-tab-source" hidden>
+              <div class="source-controls">
+                <div id="library-asm-select" class="library-asm-files" role="group" aria-label="选择源码"></div>
+                <button id="library-copy" class="btn" type="button"><svg class="icon" aria-hidden="true"><use href="#i-copy" xlink:href="#i-copy"/></svg>复制代码</button>
+              </div>
+              <p id="library-copy-feedback" class="copy-feedback" role="status" hidden></p>
+              <div class="editor source-editor">
+                <div class="listing source-listing" id="library-code" tabindex="0" aria-label="ASM 源码"></div>
+                <div class="editor-bottom"><span>当前文件 <code id="library-filename"></code> · <span id="library-source-type"></span> · ASM</span><span id="library-lines" class="editor-lines"></span></div>
+              </div>
+            </div>
+          </article>
+
+          <div id="library-no-detail" class="support-detail no-detail surface-card" hidden>
+            <h2 id="library-no-detail-title">没有找到匹配的资料</h2>
+            <p id="library-no-detail-hint"></p>
+            <div class="resource-actions" id="library-other-modes"></div>
+            <button class="btn" id="library-reset-search" type="button">清空搜索</button>
+          </div>
+        </div>
+      </section>
+
+  <section id="tools" class="page secondary" hidden>
+    <div class="intro"><div><h1>硬件速算与排雷</h1><p>查端口地址、控制字、分频初值、数码管段码，自动求解防冲突接线并对 ASM 做上机前体检。</p></div><a class="btn" href="#workbench"><svg class="icon" aria-hidden="true"><use href="#i-clock" xlink:href="#i-clock"/></svg>定时灯工作台</a></div>
+    <div class="tools-layout">
+      <nav class="tools-nav" aria-label="计算器与排雷工具">
+        <button type="button" data-tool="ports" aria-pressed="true">端口地址速查</button>
+        <button type="button" data-tool="ppi-calc" aria-pressed="false">8255 控制字</button>
+        <button type="button" data-tool="pit-calc" aria-pressed="false">8254 初值与分频</button>
+        <button type="button" data-tool="segment-calc" aria-pressed="false">数码管段码</button>
+        <button type="button" data-tool="resource-solver" aria-pressed="false">防冲突片选与接线</button>
+        <button type="button" data-tool="asm-lint" aria-pressed="false">ASM 上机前排雷</button>
+      </nav>
+      <div class="reference tool-content">
+        <section id="ports">
+          <h2>端口地址速查</h2>
+          <div class="pair">
+            <label>芯片<select id="chip-select"><option value="8255">8255 并行接口</option><option value="8254">8254 定时器</option><option value="8251">8251 串行接口</option><option value="ADC0809">ADC0809 模数转换</option><option value="TLC7528">TLC7528 数模转换</option></select></label>
+            <label>片选信号<select id="port-select"><option value="0">IOY0（0600H–063FH）</option><option value="1" selected>IOY1（0640H–067FH）</option><option value="2">IOY2（0680H–06BFH）</option><option value="3">IOY3（06C0H–06FFH）</option></select></label>
+          </div>
+          <dl class="result-grid" id="port-results"></dl>
+          <div id="port-wiring-hint" class="calc-detail"></div>
+        </section>
+        <section id="ppi-calc" hidden>
+          <h2>8255 方式 0 控制字</h2>
+          <p>勾选用作<strong>输入</strong>的端口，未勾选端口为输出。</p>
+          <div class="tool-presets">
+            <span>常用预设</span>
+            <button class="btn" type="button" data-ppi-preset="16">90H · A入 / B出（实验 1）</button>
+            <button class="btn" type="button" data-ppi-preset="">80H · 全输出（实验 8）</button>
+            <button class="btn" type="button" data-ppi-preset="1">81H · PC0-3入（实验 9 键盘）</button>
+            <button class="btn" type="button" data-ppi-preset="9">89H · PC全入（开关 + 键盘）</button>
+          </div>
+          <div class="checks" id="ppi-settings"><label><input type="checkbox" value="16" checked> A 口输入（D4）</label><label><input type="checkbox" value="2"> B 口输入（D1）</label><label><input type="checkbox" value="8"> <code>PC7…PC4</code> 输入（D3）</label><label><input type="checkbox" value="1"> <code>PC3…PC0</code> 输入（D0）</label></div>
+          <div class="calc-row">
+            <output class="calc-value" id="ppi-value">90H</output>
+            <button class="btn" type="button" id="ppi-copy"><svg class="icon" aria-hidden="true"><use href="#i-copy" xlink:href="#i-copy"/></svg>复制初始化指令</button>
+          </div>
+          <div id="ppi-detail" class="calc-detail"></div>
+        </section>
+        <section id="pit-calc" hidden>
+          <h2>8254 计数初值与分频方案</h2>
+          <div class="tool-presets">
+            <span>板载时钟</span>
+            <button class="btn" type="button" data-pit-clock="18432">18.432 kHz（定时常用）</button>
+            <button class="btn" type="button" data-pit-clock="1000000">1 MHz（级联 / 电子琴）</button>
+            <button class="btn" type="button" data-pit-clock="1843200">1.8432 MHz（串口波特率）</button>
+          </div>
+          <div class="pair"><label>时钟频率（Hz）<input id="pit-hz" type="number" value="18432" min="1"></label><label>目标周期（秒）<input id="pit-seconds" type="number" value="2" min="0.00001" step="any"></label></div>
+          <output class="calc-value" id="pit-value">36,864 / 9000H</output>
+          <div id="pit-detail" class="calc-detail"></div>
+        </section>
+        <section id="segment-calc" hidden>
+          <h2>共阴极数码管段码</h2>
+          <p>支持 <code>0–9</code>、<code>A–F</code>、<code>H</code>、<code>L</code>、<code>P</code>、<code>U</code>、<code>r</code>、<code>o</code>、负号 <code>-</code>、空格消隐及小数点 <code>.</code>（最多 6 位有效数码管）。</p>
+          <div class="tool-presets">
+            <span>快捷填入</span>
+            <button class="btn" type="button" data-seg-preset="123456">123456</button>
+            <button class="btn" type="button" data-seg-preset="3.00">3.00（电压）</button>
+            <button class="btn" type="button" data-seg-preset="HI">HI（超限）</button>
+            <button class="btn" type="button" data-seg-preset="PASS">PASS</button>
+            <button class="btn" type="button" data-seg-preset="Err">Err</button>
+            <button class="btn" type="button" data-seg-preset="-9">-9（负数）</button>
+          </div>
+          <label>显示字符<input id="segment-text" value="123456" maxlength="12" spellcheck="false"></label>
+          <div class="calc-row">
+            <output class="calc-value" id="segment-value">06H 5BH 4FH 66H 6DH 7DH</output>
+            <button class="btn" type="button" id="segment-copy"><svg class="icon" aria-hidden="true"><use href="#i-copy" xlink:href="#i-copy"/></svg>复制 DB 表</button>
+          </div>
+          <div id="segment-breakdown" class="segment-breakdown"></div>
+        </section>
+        <section id="resource-solver" hidden>
+          <h2>防冲突片选与硬件连线求解器</h2>
+          <p>勾选陌生组合题涉及的外设模块，自动分配互不冲突的 <code>IOY0–IOY3</code>、<code>MIR6/MIR7</code> 与 8255 引脚分工，并在撞物理极限时直接拦截告警。</p>
+          <div class="tool-presets">
+            <span>典型组合预设</span>
+            <button class="btn" type="button" data-solver-preset="pit,adc,seg">定时采电压 + 数码管</button>
+            <button class="btn" type="button" data-solver-preset="key,seg,uart,sram">键盘 + 串口 + SRAM</button>
+            <button class="btn" type="button" data-solver-preset="key,seg,dac,scope,pit">键盘波形 + 示波器</button>
+            <button class="btn" type="button" data-solver-preset="seg,led,key,adc_eoc">踩坑演练：8255 撞脚</button>
+            <button class="btn" type="button" id="solver-clear">清空勾选</button>
+          </div>
+          <div id="solver-modules" class="solver-grid"></div>
+          <div id="solver-alerts" class="solver-alerts"></div>
+          <div id="solver-summary" class="solver-summary"></div>
+          <div id="solver-equ-wrap" class="solver-equ-wrap" hidden>
+            <div class="solver-subhead">
+              <h3>自动生成的端口 EQU 模板</h3>
+              <button class="btn" type="button" id="solver-copy-equ"><svg class="icon" aria-hidden="true"><use href="#i-copy" xlink:href="#i-copy"/></svg>复制 EQU 片段</button>
+            </div>
+            <pre id="solver-equ" class="solver-equ"></pre>
+          </div>
+          <div id="solver-wires-wrap" hidden>
+            <div class="solver-subhead">
+              <h3>防冲突连线清单（断电逐根打勾）</h3>
+              <span id="solver-wire-progress">0 / 0 已核对</span>
+            </div>
+            <div id="solver-wires" class="result-wire-list"></div>
+          </div>
+        </section>
+        <section id="asm-lint" hidden>
+          <h2>ASM 上机前排雷体检器</h2>
+          <p>改完代码准备进 TDX-PTE 前先扫一遍：离线 0.1 秒排查 <strong>12 大考场必挂炸弹</strong>（中文全角、<code>DL:</code> 寄存器标号、<code>FFH</code> 漏前导 0、奇地址端口、误屏蔽 <code>IR4</code>、漏发 EOI、漏 <code>IRET</code> 等）。</p>
+          <div class="tool-presets">
+            <span>快捷操作</span>
+            <button class="btn" type="button" id="lint-load-current">载入当前识别源码</button>
+            <button class="btn" type="button" id="lint-load-demo">载入典型踩坑示例</button>
+            <button class="btn" type="button" id="lint-strip-zh">清除中文注释转纯 ASCII</button>
+            <button class="btn" type="button" id="lint-copy-clean">复制当前源码</button>
+          </div>
+          <p id="lint-context" class="lint-context" hidden></p>
+          <label class="sr-only" for="lint-source">粘贴待体检的 8086 ASM 代码</label>
+          <textarea id="lint-source" class="lint-textarea" rows="10" spellcheck="false" placeholder="在这里粘贴你修改后的 .ASM 完整代码，或点上方「载入当前识别源码」…"></textarea>
+          <div class="lint-actions">
+            <button class="btn primary" type="button" id="lint-run"><svg class="icon" aria-hidden="true"><use href="#i-check" xlink:href="#i-check"/></svg>立即排雷体检</button>
+            <span id="lint-meta" class="lint-meta"></span>
+          </div>
+          <div id="lint-report" class="lint-report" hidden></div>
+        </section>
+        <p id="tool-copy-feedback" class="copy-feedback" role="status" hidden></p>
+      </div>
+    </div>
+  </section>
+      <section id="troubleshoot" class="page secondary" aria-label="问题修复" hidden>
+        <form class="repair-search-area repair-search-home" id="diagnostic-search" role="search" aria-label="查找修复方案">
+          <div class="repair-search-intro" id="diagnostic-search-intro">
+            <img class="repair-hero-art" src="assets/repair-hero.png" alt="">
+            <h1>输入故障现象，快速定位修复方案</h1>
+          </div>
+          <label class="sr-only" for="diagnostic-query">描述遇到的故障现象</label>
+          <div class="repair-search-row">
+            <div class="repair-input-box">
+              <svg class="icon search-lead" aria-hidden="true"><use href="#i-search" xlink:href="#i-search"/></svg>
+              <input type="text" id="diagnostic-query" maxlength="600" spellcheck="false" autocomplete="off" placeholder="请输入故障现象，如：8254 定时只响一次" aria-describedby="diagnostic-input-hint">
+              <button type="button" class="repair-input-clear" id="diagnostic-query-clear" aria-label="清空搜索" hidden>
+                <svg class="icon" aria-hidden="true"><use href="#i-close" xlink:href="#i-close"/></svg>
+              </button>
+            </div>
+            <button class="btn primary repair-submit-btn" type="submit"><svg class="icon" aria-hidden="true"><use href="#i-search" xlink:href="#i-search"/></svg>搜索</button>
+          </div>
+          <p class="repair-input-error" id="diagnostic-input-hint" role="alert" hidden>请先输入故障现象、芯片型号或软件报错信息。</p>
+        </form>
+
+        <div class="repair-context" id="diagnostic-context" hidden>
+          <span><svg class="icon" aria-hidden="true"><use href="#i-doc" xlink:href="#i-doc"/></svg><strong id="diagnostic-exercise"></strong><small id="diagnostic-modules"></small></span>
+          <a href="#recognize" id="diagnostic-back-to-wires">返回本题接线<svg class="icon" aria-hidden="true"><use href="#i-arrow" xlink:href="#i-arrow"/></svg></a>
+        </div>
+
+        <section class="repair-surface repair-browser" id="diagnostic-browser" aria-labelledby="diagnostic-browser-title">
+          <header class="repair-browser-head">
+            <h2 id="diagnostic-browser-title" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-layers" xlink:href="#i-layers"/></svg><span>按故障分组浏览 <small id="diagnostic-group-total"></small></span></h2>
+            <button class="repair-toggle-all" id="diagnostic-toggle-all" type="button" aria-controls="diagnostic-groups" aria-expanded="false"><span id="diagnostic-toggle-all-label">展开全部</span><svg class="icon repair-chevron" aria-hidden="true"><use href="#i-chevron" xlink:href="#i-chevron"/></svg></button>
+          </header>
+          <div id="diagnostic-groups" class="repair-groups"></div>
+        </section>
+
+        <div id="diagnostic-results" class="repair-results" hidden>
+          <aside class="repair-rail" aria-labelledby="diagnostic-list-title">
+            <div class="repair-rail-heading">
+              <h2 id="diagnostic-list-title"><svg class="icon" aria-hidden="true"><use href="#i-search" xlink:href="#i-search"/></svg><span id="diagnostic-list-label"></span><strong id="diagnostic-count"></strong><span id="diagnostic-count-unit">条</span></h2>
+              <a id="diagnostic-clear" class="repair-quiet-link" href="#troubleshoot">返回分组</a>
+            </div>
+            <div id="symptom-list"></div>
+          </aside>
+
+          <article class="repair-detail" id="diagnostic-detail" aria-labelledby="diagnostic-title">
+            <section class="repair-surface repair-overview">
+              <header class="repair-detail-heading">
+                <div class="repair-case-heading">
+                  <span id="diagnostic-case-icon" class="repair-case-icon"></span>
+                  <div><h2 id="diagnostic-title" tabindex="-1"></h2><p id="diagnostic-category"></p></div>
+                </div>
+                <div class="repair-links" id="diagnostic-links" aria-label="故障相关资料"></div>
+              </header>
+              <div class="repair-facts">
+                <section>
+                  <h3><svg class="icon" aria-hidden="true"><use href="#i-clipboard-check" xlink:href="#i-clipboard-check"/></svg>故障现象</h3>
+                  <p id="diagnostic-summary"></p>
+                </section>
+                <section>
+                  <h3><svg class="icon" aria-hidden="true"><use href="#i-book" xlink:href="#i-book"/></svg>关键知识</h3>
+                  <ul id="diagnostic-knowledge"></ul>
+                </section>
+              </div>
+            </section>
+
+            <section id="diagnostic-causes" class="repair-surface repair-causes" hidden>
+              <h3><svg class="icon" aria-hidden="true"><use href="#i-info" xlink:href="#i-info"/></svg>可能原因</h3>
+              <ol id="diagnostic-cause-list"></ol>
+            </section>
+
+            <section id="diagnostic-checks" class="repair-surface repair-checks" aria-labelledby="diagnostic-check-title">
+              <h3 id="diagnostic-check-title"><svg class="icon" aria-hidden="true"><use href="#i-gear" xlink:href="#i-gear"/></svg>检查与处理步骤</h3>
+              <div class="repair-steps">
+                <div class="repair-step repair-check-step">
+                  <span class="repair-step-number" aria-hidden="true">1</span>
+                  <div class="repair-step-main">
+                    <h4 id="diagnostic-action" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-target" xlink:href="#i-target"/></svg><span id="diagnostic-action-label"></span></h4>
+                    <div class="repair-observation">
+                      <dl>
+                        <div><dt>操作</dt><dd id="diagnostic-instruction"></dd></div>
+                        <div><dt>观察</dt><dd id="diagnostic-expect"></dd></div>
+                        <div id="diagnostic-purpose-row" hidden><dt>目的</dt><dd id="diagnostic-purpose"></dd></div>
+                      </dl>
+                      <figure id="diagnostic-wave" hidden>
+                        <svg viewBox="0 0 192 54" role="img" aria-label="OUT0 周期脉冲示意，相邻两个上升沿">
+                          <path class="repair-wave-guide" d="M24 6v41M78 6v41"/>
+                          <path class="repair-wave-trace" d="M5 37h19V15h25v22h29V15h25v22h29V15h25v22h30"/>
+                          <circle cx="24" cy="15" r="3"/><circle cx="78" cy="15" r="3"/>
+                        </svg>
+                        <figcaption>OUT0 周期波形示意</figcaption>
+                      </figure>
+                    </div>
+                  </div>
+                </div>
+                <div class="repair-step repair-choice-step">
+                  <span class="repair-step-number" aria-hidden="true">2</span>
+                  <div class="repair-step-main">
+                    <h4 id="diagnostic-choice-title">选择你观察到的现象</h4>
+                    <div class="repair-choices" role="group" aria-labelledby="diagnostic-choice-title">
+                      <button class="repair-choice" id="diagnostic-yes" type="button" aria-pressed="false" aria-controls="diagnostic-resolution">
+                        <span class="repair-phenomenon">
+                          <span class="repair-choice-label"><svg class="icon" aria-hidden="true"><use href="#i-check-circle" xlink:href="#i-check-circle"/></svg><strong id="diagnostic-yes-label"></strong></span>
+                          <small id="diagnostic-yes-hint" hidden></small>
+                        </span>
+                        <svg class="icon repair-choice-arrow" aria-hidden="true"><use href="#i-arrow" xlink:href="#i-arrow"/></svg>
+                        <span class="repair-choice-destination"><svg class="icon" aria-hidden="true"><use href="#i-wrench" xlink:href="#i-wrench"/></svg><span id="diagnostic-yes-next"></span></span>
+                      </button>
+                      <button class="repair-choice" id="diagnostic-no" type="button" aria-pressed="false" aria-controls="diagnostic-resolution">
+                        <span class="repair-phenomenon">
+                          <span class="repair-choice-label"><svg class="icon" aria-hidden="true"><use href="#i-close" xlink:href="#i-close"/></svg><strong id="diagnostic-no-label"></strong></span>
+                          <small id="diagnostic-no-hint" hidden></small>
+                        </span>
+                        <svg class="icon repair-choice-arrow" aria-hidden="true"><use href="#i-arrow" xlink:href="#i-arrow"/></svg>
+                        <span class="repair-choice-destination"><svg class="icon" aria-hidden="true"><use href="#i-wrench" xlink:href="#i-wrench"/></svg><span id="diagnostic-no-next"></span></span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+                <div class="repair-resolution" id="diagnostic-resolution" role="region" aria-labelledby="diagnostic-resolution-title" hidden>
+                  <h4 id="diagnostic-resolution-title" tabindex="-1"></h4>
+                  <div id="diagnostic-resolution-body"></div>
+                  <p class="repair-retest" id="diagnostic-retest"></p>
+                  <div class="repair-resolution-actions">
+                    <div class="repair-links" id="diagnostic-branch-links"></div>
+                    <button id="diagnostic-back" class="repair-quiet-link" type="button"><svg class="icon" aria-hidden="true"><use href="#i-arrow-left" xlink:href="#i-arrow-left"/></svg>返回重新观察</button>
+                  </div>
+                </div>
+              </div>
+            </section>
+          </article>
+        </div>
+
+        <article class="repair-surface repair-empty" id="diagnostic-empty" aria-labelledby="diagnostic-empty-title" hidden>
+          <h2 id="diagnostic-empty-title" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-search" xlink:href="#i-search"/></svg>暂时没有匹配的故障现象</h2>
+          <p id="diagnostic-empty-hint"></p>
+          <div class="repair-links" id="diagnostic-suggestions"></div>
+          <h3>先确认故障出现在哪一步</h3>
+          <ol>
+            <li>查看结果区，依次确认汇编、链接和加载成功，再清除断点并运行。</li>
+            <li>断电后对照实物片选与 ASM 中的 EQU 端口常量。</li>
+            <li>用对应基础模块验证一个输入和一个固定输出，再逐项接回其他功能。</li>
+          </ol>
+          <div class="repair-links"><a href="assets/guides/09_台架验收与故障定位.txt" target="_blank" rel="noopener">实验台验收卡</a><a href="#library/baodi">查看基础模块</a><a id="diagnostic-empty-general" href="#troubleshoot/general">打开通用方案</a><a id="diagnostic-empty-browse" href="#troubleshoot">返回分组</a></div>
+        </article>
+        <p id="diagnostic-status" class="sr-only" role="status"></p>
+      </section>
+      <section id="practice" class="page secondary" hidden>
+        <header class="practice-top-head">
+          <div class="practice-heading">
+            <svg class="icon" aria-hidden="true"><use href="#i-clipboard-check" xlink:href="#i-clipboard-check"/></svg>
+            <h1 id="practice-title" tabindex="-1">考前演练</h1>
+          </div>
+          <div class="practice-capsules">
+            <div class="practice-stats-capsule" aria-label="总体演练进度">
+              <span>已练习 <strong class="number" id="practice-tried-count">0 / 60</strong></span>
+              <span>已掌握 <strong class="number" id="practice-mastered-count">0</strong></span>
+            </div>
+            <button type="button" class="btn primary" id="practice-random">
+              <svg class="icon" aria-hidden="true"><use href="#i-refresh" xlink:href="#i-refresh"/></svg>随机抽一题
+            </button>
+          </div>
+        </header>
+
+        <p id="practice-storage" class="practice-message" role="status" hidden>浏览器暂时无法持久保存演练记录。请保留当前页面，以免刷新后丢失作答。</p>
+
+        <form class="practice-search-row" id="practice-search-form" role="search" aria-label="搜索演练题库">
+          <label class="practice-search-box" for="practice-search">
+            <svg class="icon" aria-hidden="true"><use href="#i-search" xlink:href="#i-search"/></svg>
+            <input id="practice-search" type="search" placeholder="搜索题号、芯片、考点或源码" aria-label="搜索演练题目">
+          </label>
+          <button type="button" class="btn practice-unmastered-btn" id="practice-unmastered" aria-pressed="false">仅看未掌握</button>
+        </form>
+        <div class="practice-cat-pills" id="practice-cats" role="group" aria-label="题目专题分类"></div>
+
+        <div class="practice-workspace-grid">
+          <aside class="practice-side-card surface-card" aria-labelledby="practice-directory-title">
+            <header class="practice-directory-head">
+              <svg class="icon" aria-hidden="true"><use href="#i-list" xlink:href="#i-list"/></svg>
+              <h2 id="practice-directory-title">演练题单</h2>
+              <span id="practice-written" class="practice-directory-count">共 <strong>60</strong> 题</span>
+            </header>
+            <ol class="practice-bank-list" id="practice-progress-list"></ol>
+            <div class="practice-directory-footer">
+              <button id="practice-reset-all" class="text-button" type="button">清空全部演练记录</button>
+              <div id="practice-retake-confirm" class="practice-confirm" hidden>
+                <p id="practice-retake-message">确认清空全部题目的本地草稿与自检勾选记录吗？</p>
+                <div class="practice-actions">
+                  <button id="practice-retake-yes" class="btn primary" type="button">确认清空</button>
+                  <button id="practice-retake-no" class="btn" type="button">保留记录</button>
+                </div>
+              </div>
+            </div>
+          </aside>
+
+          <article class="practice-main-card surface-card" aria-labelledby="practice-question-title">
+            <div id="practice-empty" class="practice-empty-state" hidden>
+              <h2>没有匹配的演练题目</h2>
+              <p>换个芯片名或考点，比如「8254」「回环」「密码锁」，或恢复显示全部题目。</p>
+              <button type="button" class="btn primary" id="practice-clear-filter">显示全部题目</button>
+            </div>
+
+            <div id="practice-questions">
+              <header class="practice-task-head">
+                <div class="practice-task-label">
+                  <span class="practice-question-id number" id="practice-q-badge">Q01</span>
+                  <div class="practice-task-copy">
+                    <h2 id="practice-question-title" tabindex="-1"></h2>
+                    <div class="practice-q-meta-bar"><span class="practice-level-pill" id="practice-q-level"></span><span class="practice-topic-tags" id="practice-q-topic"></span></div>
+                  </div>
+                </div>
+                <a id="practice-view-answer" class="btn primary">
+                  <svg class="icon" aria-hidden="true"><use href="#i-book" xlink:href="#i-book"/></svg>查看答案
+                </a>
+              </header>
+
+              <div class="practice-body">
+                <section class="practice-prompt-panel" aria-labelledby="practice-prompt-title">
+                  <h3 class="practice-section-name" id="practice-prompt-title"><svg class="icon" aria-hidden="true"><use href="#i-doc" xlink:href="#i-doc"/></svg>题目要求</h3>
+                  <div id="practice-prompt" class="practice-reading"></div>
+                </section>
+
+                <div class="practice-review-layout" id="practice-review-layout">
+                  <div id="practice-writing">
+                    <div class="practice-writing-head">
+                      <label class="practice-section-name" for="practice-draft"><svg class="icon" aria-hidden="true"><use href="#i-edit" xlink:href="#i-edit"/></svg>答题记录</label>
+                      <div class="practice-writing-actions">
+                        <button type="button" class="text-button" id="practice-clear-draft" hidden>清空本题草稿</button>
+                        <span class="practice-save-status" id="practice-save-status"><svg class="icon" aria-hidden="true"><use href="#i-check-circle" xlink:href="#i-check-circle"/></svg><span id="practice-save-label">草稿自动保存在本地</span></span>
+                      </div>
+                    </div>
+                    <div class="practice-editor">
+                      <textarea id="practice-draft" rows="6" maxlength="12000" spellcheck="false" placeholder="先写自己会的部分，比如关键接线、端口 EQU、控制字或预期现象。"></textarea>
+                      <span class="practice-draft-counter number" id="practice-char-count">0 / 12000</span>
+                    </div>
+                  </div>
+                  <section class="practice-checkpoints" id="practice-answer" aria-labelledby="practice-grading-title" hidden>
+                    <div class="practice-checkpoints-head">
+                      <h3 id="practice-grading-title" class="practice-section-name" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-clipboard-check" xlink:href="#i-clipboard-check"/></svg>得分点自检</h3>
+                      <span id="practice-q-score" class="practice-q-score number" role="status"></span>
+                    </div>
+                    <p class="practice-rubric-hint">对照你的草稿，勾选已经做对的项目。</p>
+                    <div id="practice-rubric" class="practice-check-list"></div>
+                  </section>
+                </div>
+              </div>
+
+              <div class="practice-action-bar">
+                <nav class="practice-step-nav" aria-label="切换演练题目">
+                  <button id="practice-prev" class="btn" type="button"><svg class="icon" aria-hidden="true"><use href="#i-arrow-left" xlink:href="#i-arrow-left"/></svg><span>上一题</span></button>
+                  <span class="practice-pos-indicator number" id="practice-pos-indicator">1 / 60</span>
+                  <button id="practice-next" class="btn" type="button"><span>下一题</span><svg class="icon" aria-hidden="true"><use href="#i-arrow" xlink:href="#i-arrow"/></svg></button>
+                </nav>
+                <button id="practice-submit" class="btn primary" type="button" aria-expanded="false" aria-controls="practice-answer">
+                  <svg class="icon practice-open-icon" aria-hidden="true"><use href="#i-clipboard-check" xlink:href="#i-clipboard-check"/></svg>
+                  <svg class="icon practice-close-icon" aria-hidden="true"><use href="#i-arrow-left" xlink:href="#i-arrow-left"/></svg>
+                  <span id="practice-submit-label">得分点自检</span>
+                </button>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+    </main>
+    <footer class="footer">依据 2026 版实验讲义与本地离线复习资料整理</footer>
+  </div>
+</div>
+</body>
+</html>
