@@ -1,15 +1,15 @@
-; E05O1  初始连续输出锯齿波，KK1 每触发一次 IRQ7，就切换到下一个波形。
+; E05O1  ��ʼ���������ݲ���KK1 ÿ����һ�� IRQ7�����л�����һ�����Ρ�
 
 CODE SEGMENT
 ASSUME CS:CODE, DS:DGROUP, SS:DGROUP
 DGROUP GROUP DATA_SEG, STACK_SEG
 
-; 大模块：启动与初始化。先配置本实验所需的硬件，再进入主程序。
+; ��ģ�飺�������ʼ���������ñ�ʵ�������Ӳ�����ٽ���������
 START:
     MOV AX, DGROUP
     MOV DS, AX
     MOV BYTE PTR SELECTED_WAVE, 0
-    ; 安装中断：关中断后保存旧向量和原 8259 掩码，再写入本程序的入口。
+    ; ��װ�жϣ����жϺ󱣴��������ԭ 8259 ���룬��д�뱾�������ڡ�
     CLI
     XOR AX, AX
     MOV ES, AX
@@ -22,12 +22,12 @@ START:
     MOV WORD PTR ES:[3CH], OFFSET HANDLE_IRQ7
     MOV WORD PTR ES:[3CH+2], CS
     MOV AL, OLD_MASK
-    ; 以旧掩码为基准，放通 IRQ7，保留系统原有中断位。
+    ; �Ծ�����Ϊ��׼����ͨ IRQ7������ϵͳԭ���ж�λ��
     AND AL, 07FH
     OUT 21H, AL
     STI
 
-; 大模块：主循环。查询键盘处理退出，硬件中断在后台响应。
+; ��ģ�飺��ѭ������ѯ���̴����˳���Ӳ���ж��ں�̨��Ӧ��
 MAIN_LOOP:
     XOR BX, BX
     MOV BL, SELECTED_WAVE
@@ -43,7 +43,7 @@ MAIN_LOOP:
     CMP AL, 1BH
     JNE MAIN_LOOP
 
-    ; 退出清理：关中断后恢复原掩码与向量，避免影响下一次运行。
+    ; �˳����������жϺ�ָ�ԭ����������������Ӱ����һ�����С�
     CLI
     MOV AL, OLD_MASK
     OUT 21H, AL
@@ -57,7 +57,7 @@ MAIN_LOOP:
     MOV AX, 4C00H
     INT 21H
 
-; 大模块：IRQ7 中断处理。保护用到的寄存器，处理事件后发送 EOI 并返回。
+; ��ģ�飺IRQ7 �жϴ����������õ��ļĴ����������¼����� EOI �����ء�
 HANDLE_IRQ7:
     PUSH AX
     PUSH DS
@@ -67,14 +67,14 @@ HANDLE_IRQ7:
     INC AL
     AND AL, 03H
     MOV SELECTED_WAVE, AL
-    ; 给主 8259 发送 EOI（67H），结束 IRQ7。
+    ; ���� 8259 ���� EOI��67H�������� IRQ7��
     MOV AL, 67H
     OUT 20H, AL
     POP DS
     POP AX
     IRET
 
-; 子程序：样值逐步增加，回到起点后形成下一周期的锯齿波。
+; �ӳ�����ֵ�����ӣ��ص������γ���һ���ڵľ�ݲ���
 SAWTOOTH PROC NEAR
     XOR AL, AL
 SAW_SAMPLE:
@@ -86,7 +86,7 @@ SAW_DONE:
     RET
 SAWTOOTH ENDP
 
-; 子程序：在高、低电平间切换并保持，形成方波。
+; �ӳ����ڸߡ��͵�ƽ���л������֣��γɷ�����
 SQUARE_WAVE PROC NEAR
     XOR AL, AL
     MOV CX, 128
@@ -104,7 +104,7 @@ SQUARE_DONE:
     RET
 SQUARE_WAVE ENDP
 
-; 子程序：先递增样值再递减样值，形成三角波。
+; �ӳ����ȵ�����ֵ�ٵݼ���ֵ���γ����ǲ���
 TRIANGLE_WAVE PROC NEAR
     XOR AL, AL
 TRIANGLE_UP:
@@ -123,14 +123,14 @@ TRIANGLE_DONE:
     RET
 TRIANGLE_WAVE ENDP
 
-; 子程序：每档样值维持一段时间，再跳到下一档，形成阶梯波。
+; �ӳ���ÿ����ֵά��һ��ʱ�䣬��������һ�����γɽ��ݲ���
 STAIRCASE PROC NEAR
     XOR SI, SI
     MOV DI, 8 - 1
 STAIR_NEXT:
     MOV AX, 255
     MUL SI
-    ; 电平 = 阶梯序号 * 255 / (阶梯数 - 1)。
+    ; ��ƽ = ������� * 255 / (������ - 1)��
     DIV DI
     MOV CX, 32
 STAIR_REPEAT:
@@ -144,7 +144,7 @@ STAIR_DONE:
     RET
 STAIRCASE ENDP
 
-; 子程序：把当前样值写入 DAC，并保持到下一次更新。
+; �ӳ��򣺰ѵ�ǰ��ֵд�� DAC�������ֵ���һ�θ��¡�
 OUTPUT_SAMPLE PROC NEAR
     CMP BL, SELECTED_WAVE
     JNE OUTPUT_CHANGED
@@ -167,7 +167,7 @@ OUTPUT_SAMPLE ENDP
 
 CODE ENDS
 
-; 数据段：保存运行状态、缓冲区和程序需要的查找表。
+; ���ݶΣ���������״̬���������ͳ�����Ҫ�Ĳ��ұ���
 DATA_SEG SEGMENT WORD PUBLIC 'DATA'
 OLD_MASK DB 0
 OLD_IRQ7_OFF DW 0
@@ -178,7 +178,7 @@ WAVE_ROUTINES DW OFFSET SAWTOOTH, OFFSET SQUARE_WAVE
 SELECTED_WAVE DB 0
 DATA_SEG ENDS
 
-; 堆栈段：预留 256 字节，供子程序调用或中断保存现场。
+; ��ջ�Σ�Ԥ�� 256 �ֽڣ����ӳ�����û��жϱ����ֳ���
 STACK_SEG SEGMENT PARA STACK 'STACK'
     DB 100H DUP (?)
 STACK_SEG ENDS

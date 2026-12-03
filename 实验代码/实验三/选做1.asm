@@ -1,14 +1,14 @@
-; E03O1  B 口初值为 80H，只点亮 D7，初始静止。
+; E03O1  B �ڳ�ֵΪ 80H��ֻ���� D7����ʼ��ֹ��
 
 CODE SEGMENT
 ASSUME CS:CODE, DS:DGROUP, SS:DGROUP
 DGROUP GROUP DATA_SEG, STACK_SEG
 
-; 大模块：启动与初始化。先配置本实验所需的硬件，再进入主程序。
+; ��ģ�飺�������ʼ���������ñ�ʵ�������Ӳ�����ٽ���������
 START:
     MOV AX, DGROUP
     MOV DS, AX
-    ; 初始化 8255：向控制口写入 90H，方式 0，A 口输入、B 和 C 口输出。
+    ; ��ʼ�� 8255������ƿ�д�� 90H����ʽ 0��A �����롢B �� C �������
     MOV DX, 0646H
     MOV AL, 90H
     OUT DX, AL
@@ -18,7 +18,7 @@ START:
     MOV BYTE PTR MOVE_NOW, 0
     MOV DX, 0642H
     OUT DX, AL
-    ; 安装中断：关中断后保存旧向量和原 8259 掩码，再写入本程序的入口。
+    ; ��װ�жϣ����жϺ󱣴��������ԭ 8259 ���룬��д�뱾�������ڡ�
     CLI
     XOR AX, AX
     MOV ES, AX
@@ -37,12 +37,12 @@ START:
     MOV WORD PTR ES:[3CH], OFFSET HANDLE_IRQ7
     MOV WORD PTR ES:[3CH+2], CS
     MOV AL, OLD_MASK
-    ; 以旧掩码为基准，放通 IRQ6、IRQ7，保留系统原有中断位。
+    ; �Ծ�����Ϊ��׼����ͨ IRQ6��IRQ7������ϵͳԭ���ж�λ��
     AND AL, 03FH
     OUT 21H, AL
     STI
 
-; 大模块：主循环。完成一轮处理后返回本标号，持续执行实验功能。
+; ��ģ�飺��ѭ�������һ�ִ����󷵻ر���ţ�����ִ��ʵ�鹦�ܡ�
 MAIN_LOOP:
     CLI
     MOV BL, MOVE_DIR
@@ -80,7 +80,7 @@ IDLE_CHECK:
     JMP MAIN_LOOP
 
 EXIT_PROG:
-    ; 退出清理：关中断后恢复原掩码与向量，避免影响下一次运行。
+    ; �˳����������жϺ�ָ�ԭ����������������Ӱ����һ�����С�
     CLI
     MOV AL, OLD_MASK
     OUT 21H, AL
@@ -98,7 +98,7 @@ EXIT_PROG:
     MOV AX, 4C00H
     INT 21H
 
-; 子程序：检查是否按下 Esc，决定继续运行还是退出。
+; �ӳ��򣺼���Ƿ��� Esc�������������л����˳���
 CHECK_ESC PROC NEAR
     MOV AH, 01H
     INT 16H
@@ -114,7 +114,7 @@ NO_ESC:
     RET
 CHECK_ESC ENDP
 
-; 大模块：IRQ6 中断处理。保护用到的寄存器，处理事件后发送 EOI 并返回。
+; ��ģ�飺IRQ6 �жϴ����������õ��ļĴ����������¼����� EOI �����ء�
 HANDLE_IRQ6:
     PUSH AX
     PUSH DS
@@ -122,14 +122,14 @@ HANDLE_IRQ6:
     MOV DS, AX
     MOV BYTE PTR MOVE_DIR, 1
     MOV BYTE PTR MOVE_NOW, 1
-    ; 给主 8259 发送 EOI（66H），结束 IRQ6。
+    ; ���� 8259 ���� EOI��66H�������� IRQ6��
     MOV AL, 66H
     OUT 20H, AL
     POP DS
     POP AX
     IRET
 
-; 大模块：IRQ7 中断处理。保护用到的寄存器，处理事件后发送 EOI 并返回。
+; ��ģ�飺IRQ7 �жϴ����������õ��ļĴ����������¼����� EOI �����ء�
 HANDLE_IRQ7:
     PUSH AX
     PUSH DS
@@ -137,14 +137,14 @@ HANDLE_IRQ7:
     MOV DS, AX
     MOV BYTE PTR MOVE_DIR, 2
     MOV BYTE PTR MOVE_NOW, 1
-    ; 给主 8259 发送 EOI（67H），结束 IRQ7。
+    ; ���� 8259 ���� EOI��67H�������� IRQ7��
     MOV AL, 67H
     OUT 20H, AL
     POP DS
     POP AX
     IRET
 
-    ; 子程序：把最新状态同步到供主循环使用的变量。
+    ; �ӳ��򣺰�����״̬ͬ��������ѭ��ʹ�õı�����
 UPDATE_LED PROC NEAR
     PUSH DX
     MOV LED_STATE, AL
@@ -156,7 +156,7 @@ UPDATE_LED ENDP
 
 CODE ENDS
 
-; 数据段：保存运行状态、缓冲区和程序需要的查找表。
+; ���ݶΣ���������״̬���������ͳ�����Ҫ�Ĳ��ұ���
 DATA_SEG SEGMENT WORD PUBLIC 'DATA'
 OLD_MASK DB 0
 OLD_IRQ6_OFF DW 0
@@ -169,7 +169,7 @@ MOVE_DIR  DB 0
 MOVE_NOW  DB 0
 DATA_SEG ENDS
 
-; 堆栈段：预留 256 字节，供子程序调用或中断保存现场。
+; ��ջ�Σ�Ԥ�� 256 �ֽڣ����ӳ�����û��жϱ����ֳ���
 STACK_SEG SEGMENT PARA STACK 'STACK'
     DB 100H DUP (?)
 STACK_SEG ENDS

@@ -1,14 +1,14 @@
-; E09B1  循环刷新六位数码管，然后逐列扫描 4×4 键盘，取连续 3 帧确认新按键。
+; E09B1  ѭ��ˢ����λ����ܣ�Ȼ������ɨ�� 4��4 ���̣�ȡ���� 3 ֡ȷ���°�����
 
 CODE SEGMENT
 ASSUME CS:CODE, DS:DGROUP, SS:DGROUP
 DGROUP GROUP DATA_SEG, STACK_SEG
 
-; 大模块：启动与初始化。先配置本实验所需的硬件，再进入主程序。
+; ��ģ�飺�������ʼ���������ñ�ʵ�������Ӳ�����ٽ���������
 START:
     MOV AX, DGROUP
     MOV DS, AX
-    ; 初始化 8255：向控制口写入 81H，方式 0，A、B 口输出，C 口高四位输出、低四位输入。
+    ; ��ʼ�� 8255������ƿ�д�� 81H����ʽ 0��A��B �������C �ڸ���λ���������λ���롣
     MOV DX, 0606H
     MOV AL, 81H
     OUT DX, AL
@@ -16,7 +16,7 @@ START:
 
     CALL CLEAR_BUFFER
 
-; 大模块：主循环。持续刷新数码管，处理读到的按键或运行状态。
+; ��ģ�飺��ѭ��������ˢ������ܣ����������İ���������״̬��
 MAIN_LOOP:
     CALL REFRESH_DISPLAY
     CALL GET_KEY_EVENT
@@ -34,7 +34,7 @@ MAIN_LOOP:
     MOV DISPLAY_BUF[5], AL
     JMP MAIN_LOOP
 
-; 子程序：将显示缓冲区清空，之后由刷新程序更新数码管。
+; �ӳ��򣺽���ʾ��������գ�֮����ˢ�³����������ܡ�
 CLEAR_BUFFER PROC NEAR
     XOR AX, AX
     MOV WORD PTR DISPLAY_BUF[0], AX
@@ -43,7 +43,7 @@ CLEAR_BUFFER PROC NEAR
     RET
 CLEAR_BUFFER ENDP
 
-; 子程序：依次刷新各位数码管，让缓冲区内容连续显示。
+; �ӳ�������ˢ�¸�λ����ܣ��û���������������ʾ��
 REFRESH_DISPLAY PROC NEAR
     XOR SI, SI
 REFRESH_NEXT:
@@ -58,7 +58,7 @@ REFRESH_NEXT:
     RET
 REFRESH_DISPLAY ENDP
 
-; 子程序：换位前先关显示，再送段码和位选，避免换位时串亮。
+; �ӳ��򣺻�λǰ�ȹ���ʾ�����Ͷ����λѡ�����⻻λʱ������
 SHOW_DIGIT PROC NEAR
     MOV DX, 0602H
     XCHG AL, AH
@@ -74,26 +74,26 @@ SHOW_DIGIT PROC NEAR
     RET
 SHOW_DIGIT ENDP
 
-; 子程序：关闭所有位选，使数码管熄屏。
+; �ӳ��򣺹ر�����λѡ��ʹ�����Ϩ����
 BLANK_DISPLAY PROC NEAR
     MOV AX, 0FF00H
     CALL SHOW_DIGIT
     RET
 BLANK_DISPLAY ENDP
 
-    ; 子程序：消耗指定的循环次数，等待信号稳定或保持输出。
+    ; �ӳ�������ָ����ѭ���������ȴ��ź��ȶ��򱣳������
 HOLD_DIGIT PROC NEAR
     PUSH CX
     MOV CX, 2400
 
-; 延时保持当前位亮起，也给按键扫描留出稳定时间。
+; ��ʱ���ֵ�ǰλ����Ҳ������ɨ�������ȶ�ʱ�䡣
 DISPLAY_DELAY:
     LOOP DISPLAY_DELAY
     POP CX
     RET
 HOLD_DIGIT ENDP
 
-; 子程序：检测按键是否稳定，确认一次新按下才交给主程序。
+; �ӳ��򣺼�ⰴ���Ƿ��ȶ���ȷ��һ���°��²Ž���������
 GET_KEY_EVENT PROC NEAR
     CALL SCAN_KEYS
     CMP AL, KEY_CANDIDATE
@@ -102,7 +102,7 @@ GET_KEY_EVENT PROC NEAR
     MOV KEY_STREAK, 1
     JMP NO_KEY_EVENT
 
-; 原始按键值保持一致时继续确认，避免将抖动当成新键。
+; ԭʼ����ֵ����һ��ʱ����ȷ�ϣ����⽫���������¼���
 SAME_SAMPLE:
     CMP KEY_STREAK, 3
     JAE NO_KEY_EVENT
@@ -115,7 +115,7 @@ SAME_SAMPLE:
     MOV KEY_HELD, 0
     JMP NO_KEY_EVENT
 
-; 判断稳定键值是否属于一次新按下。
+; �ж��ȶ���ֵ�Ƿ�����һ���°��¡�
 CHECK_PRESS:
     CMP AL, 0FEH
     JE  NO_KEY_EVENT
@@ -129,13 +129,13 @@ NO_KEY_EVENT:
     RET
 GET_KEY_EVENT ENDP
 
-; 子程序：逐列输出扫描码、读取行输入，仅把有效单键换成键值。
+; �ӳ����������ɨ���롢��ȡ�����룬������Ч�������ɼ�ֵ��
 SCAN_KEYS PROC NEAR
     CALL BLANK_DISPLAY
     XOR SI, SI
     MOV DI, 0FFH
 
-; 逐列选通键盘并采样行线，换到下一列前保存结果。
+; ����ѡͨ���̲��������ߣ�������һ��ǰ��������
 SCAN_COLUMN:
     MOV AL, DIGIT_MASKS[SI]
     MOV DX, 0600H
@@ -165,7 +165,7 @@ NEXT_COLUMN:
     JB  SCAN_COLUMN
     JMP KEYS_SCANNED
 
-; 多键同时按下时不给出单键事件。
+; ���ͬʱ����ʱ�����������¼���
 MULTIPLE_KEYS:
     MOV DI, 0FEH
 KEYS_SCANNED:
@@ -176,7 +176,7 @@ SCAN_KEYS ENDP
 
 CODE ENDS
 
-; 数据段：保存运行状态、缓冲区和程序需要的查找表。
+; ���ݶΣ���������״̬���������ͳ�����Ҫ�Ĳ��ұ���
 DATA_SEG SEGMENT WORD PUBLIC 'DATA'
 DIGIT_MASKS DB 0FEH, 0FDH, 0FBH, 0F7H, 0EFH, 0DFH
 SEG_CODES   DB 3FH, 06H, 5BH, 4FH, 66H, 6DH, 7DH, 07H
@@ -190,7 +190,7 @@ KEY_HELD      DB 0
 DISPLAY_BUF   DB 6 DUP(0)
 DATA_SEG ENDS
 
-; 堆栈段：预留 256 字节，供子程序调用或中断保存现场。
+; ��ջ�Σ�Ԥ�� 256 �ֽڣ����ӳ�����û��жϱ����ֳ���
 STACK_SEG SEGMENT PARA STACK 'STACK'
     DB 100H DUP (?)
 STACK_SEG ENDS

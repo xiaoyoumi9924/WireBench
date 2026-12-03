@@ -1,6 +1,6 @@
-; E04O1  启动 ADC0809 后用循环等待转换结束，读取并更新 VALUE 和八位 LED。
+; E04O1  ���� ADC0809 ����ѭ���ȴ�ת����������ȡ������ VALUE �Ͱ�λ LED��
 
-; 将需要在调试器中查看的变量设为公开符号。
+; ����Ҫ�ڵ������в鿴�ı�����Ϊ�������š�
 PUBLIC VALUE
 
 CODE SEGMENT
@@ -8,24 +8,24 @@ ASSUME CS:CODE, DS:DGROUP, SS:DGROUP
 DGROUP GROUP DATA_SEG, STACK_SEG
 
 START:
-    ; 先把数据段组的段址装入 DS，后续才能访问程序变量。
+    ; �Ȱ����ݶ���Ķ�ַװ�� DS���������ܷ��ʳ��������
     MOV AX, DGROUP
     MOV DS, AX
 
-    ; 初始化 8255：向控制口写入 99H，方式 0，A 和 C 口输入、B 口输出。
+    ; ��ʼ�� 8255������ƿ�д�� 99H����ʽ 0��A �� C �����롢B �������
     MOV DX, 0646H
     MOV AL, 99H
     OUT DX, AL
 
 SAMPLE:
-    ; 写 ADC0809 的 I/O 端口，启动一次转换。
+    ; д ADC0809 �� I/O �˿ڣ�����һ��ת����
     MOV DX, 0600H
     XOR AL, AL
     OUT DX, AL
 
     MOV CX, 2000
 
-; 给 ADC 留出转换时间，等待结束后再读取。
+; �� ADC ����ת��ʱ�䣬�ȴ��������ٶ�ȡ��
 WAIT_CONVERSION:
     LOOP WAIT_CONVERSION
 
@@ -39,12 +39,12 @@ WAIT_CONVERSION:
 
 CODE ENDS
 
-; 数据段：保存运行状态、缓冲区和程序需要的查找表。
+; ���ݶΣ���������״̬���������ͳ�����Ҫ�Ĳ��ұ���
 DATA_SEG SEGMENT WORD PUBLIC 'DATA'
 VALUE DB 0
 DATA_SEG ENDS
 
-; 堆栈段：预留 256 字节，供子程序调用或中断保存现场。
+; ��ջ�Σ�Ԥ�� 256 �ֽڣ����ӳ�����û��жϱ����ֳ���
 STACK_SEG SEGMENT PARA STACK 'STACK'
     DB 100H DUP (?)
 STACK_SEG ENDS

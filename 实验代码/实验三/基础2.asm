@@ -1,14 +1,14 @@
-; E03B2  主程序让八盏灯全亮。IRQ6 短时显示绿灯，IRQ7 短时显示红灯。
+; E03B2  �������ð�յ��ȫ����IRQ6 ��ʱ��ʾ�̵ƣ�IRQ7 ��ʱ��ʾ��ơ�
 
 CODE SEGMENT
 ASSUME CS:CODE, DS:DGROUP, SS:DGROUP
 DGROUP GROUP DATA_SEG, STACK_SEG
 
-; 大模块：启动与初始化。先配置本实验所需的硬件，再进入主程序。
+; ��ģ�飺�������ʼ���������ñ�ʵ�������Ӳ�����ٽ���������
 START:
     MOV AX, DGROUP
     MOV DS, AX
-    ; 初始化 8255：向控制口写入 90H，方式 0，A 口输入、B 和 C 口输出。
+    ; ��ʼ�� 8255������ƿ�д�� 90H����ʽ 0��A �����롢B �� C �������
     MOV DX, 0646H
     MOV AL, 90H
     OUT DX, AL
@@ -16,7 +16,7 @@ START:
     MOV LED_STATE, AL
     MOV DX, 0642H
     OUT DX, AL
-    ; 安装中断：关中断后保存旧向量和原 8259 掩码，再写入本程序的入口。
+    ; ��װ�жϣ����жϺ󱣴��������ԭ 8259 ���룬��д�뱾�������ڡ�
     CLI
     XOR AX, AX
     MOV ES, AX
@@ -35,12 +35,12 @@ START:
     MOV WORD PTR ES:[3CH], OFFSET HANDLE_IRQ7
     MOV WORD PTR ES:[3CH+2], CS
     MOV AL, OLD_MASK
-    ; 以旧掩码为基准，放通 IRQ6、IRQ7，保留系统原有中断位。
+    ; �Ծ�����Ϊ��׼����ͨ IRQ6��IRQ7������ϵͳԭ���ж�λ��
     AND AL, 03FH
     OUT 21H, AL
     STI
 
-; 大模块：主循环。查询键盘处理退出，硬件中断在后台响应。
+; ��ģ�飺��ѭ������ѯ���̴����˳���Ӳ���ж��ں�̨��Ӧ��
 MAIN_LOOP:
     MOV AH, 01H
     INT 16H
@@ -50,7 +50,7 @@ MAIN_LOOP:
     CMP AL, 1BH
     JNE MAIN_LOOP
 
-    ; 退出清理：关中断后恢复原掩码与向量，避免影响下一次运行。
+    ; �˳����������жϺ�ָ�ԭ����������������Ӱ����һ�����С�
     CLI
     MOV AL, OLD_MASK
     OUT 21H, AL
@@ -68,7 +68,7 @@ MAIN_LOOP:
     MOV AX, 4C00H
     INT 21H
 
-; 大模块：IRQ6 中断处理。保护用到的寄存器，处理事件后发送 EOI 并返回。
+; ��ģ�飺IRQ6 �жϴ����������õ��ļĴ����������¼����� EOI �����ء�
 HANDLE_IRQ6:
     PUSH AX
     PUSH DS
@@ -76,14 +76,14 @@ HANDLE_IRQ6:
     MOV DS, AX
     MOV AL, 01H
     CALL SHOW_LED
-    ; 给主 8259 发送 EOI（66H），结束 IRQ6。
+    ; ���� 8259 ���� EOI��66H�������� IRQ6��
     MOV AL, 66H
     OUT 20H, AL
     POP DS
     POP AX
     IRET
 
-; 大模块：IRQ7 中断处理。保护用到的寄存器，处理事件后发送 EOI 并返回。
+; ��ģ�飺IRQ7 �жϴ����������õ��ļĴ����������¼����� EOI �����ء�
 HANDLE_IRQ7:
     PUSH AX
     PUSH DS
@@ -91,14 +91,14 @@ HANDLE_IRQ7:
     MOV DS, AX
     MOV AL, 02H
     CALL SHOW_LED
-    ; 给主 8259 发送 EOI（67H），结束 IRQ7。
+    ; ���� 8259 ���� EOI��67H�������� IRQ7��
     MOV AL, 67H
     OUT 20H, AL
     POP DS
     POP AX
     IRET
 
-    ; 子程序：更新段码与位选，驱动数码管显示。
+    ; �ӳ��򣺸��¶�����λѡ�������������ʾ��
 SHOW_LED PROC NEAR
     PUSH BX
     PUSH CX
@@ -108,7 +108,7 @@ SHOW_LED PROC NEAR
     MOV DX, 0642H
     OUT DX, AL
 
-    ; IR6 可以抢占正在延时的 IR7。
+    ; IR6 ������ռ������ʱ�� IR7��
     STI
     MOV BH, 120
 DELAY_OUTER:
@@ -130,7 +130,7 @@ SHOW_LED ENDP
 
 CODE ENDS
 
-; 数据段：保存运行状态、缓冲区和程序需要的查找表。
+; ���ݶΣ���������״̬���������ͳ�����Ҫ�Ĳ��ұ���
 DATA_SEG SEGMENT WORD PUBLIC 'DATA'
 OLD_MASK DB 0
 OLD_IRQ6_OFF DW 0
@@ -141,7 +141,7 @@ OLD_IRQ7_SEG DW 0
 LED_STATE DB 0FFH
 DATA_SEG ENDS
 
-; 堆栈段：预留 256 字节，供子程序调用或中断保存现场。
+; ��ջ�Σ�Ԥ�� 256 �ֽڣ����ӳ�����û��жϱ����ֳ���
 STACK_SEG SEGMENT PARA STACK 'STACK'
     DB 100H DUP (?)
 STACK_SEG ENDS

@@ -1723,7 +1723,7 @@ body[data-page="recognize"] #recognize { font-size: 16px; }
 .rec-gap-link:hover { text-decoration: underline; text-underline-offset: 3px; }
 .rec-result-actions { display: flex; gap: 10px; flex-wrap: wrap; }
 #recognize .rec-result-actions .btn {
-  min-width: 136px; min-height: 48px; font-size: 18px; justify-content: center; padding-inline: 15px; gap: 10px;
+  min-width: 136px; min-height: 48px; font-size: 18px; justify-content: center; padding-left: 15px; padding-right: 15px; gap: 10px;
 }
 .rec-result-actions .btn .icon { width: 23px; height: 23px; color: #164bdb; }
 #recognize .rec-reveal { margin: 0 0 14px; padding: 19px 22px; }
@@ -1944,7 +1944,7 @@ body[data-page="recognize"] #recognize { font-size: 16px; }
   #recognize .rec-card-head h2 { font-size: 23px; }
   .rec-panel-grid > .rec-card { padding: 15px; }
   .rec-wiring-grid .rec-card-head { gap: 9px; }
-  .rec-safety { font-size: 14px; padding-inline: 9px; }
+  .rec-safety { font-size: 14px; padding-left: 9px; padding-right: 9px; }
 }
 @media (max-width: 1120px) {
   .rec-result-heading { flex-basis: 260px; }
@@ -2655,7 +2655,7 @@ body[data-page="library"] .frame {
   #library .library-rail { padding: 18px 16px; }
   #library .library-rail-title { font-size: 19px; }
   #library .library-rail-search input { height: 40px; }
-  #library .support-item { min-height: 50px; gap: 9px; padding-inline: 9px; }
+  #library .support-item { min-height: 50px; gap: 9px; padding-left: 9px; padding-right: 9px; }
   #library .support-item-text strong { font-size: 16px; }
   #library-overview { padding-top: 26px; padding-bottom: 28px; }
   .has-experiment-questions > .library-question-text { padding: 18px 22px; font-size: 18px; }
@@ -2664,7 +2664,7 @@ body[data-page="library"] .frame {
   #library-code { height: clamp(340px, calc(58vh - 14px), 850px); }
 }
 @media (min-width: 701px) and (max-width: 1150px) {
-  #library .support-item { gap: 4px; min-height: 39px; padding-inline: 5px; }
+  #library .support-item { gap: 4px; min-height: 39px; padding-left: 5px; padding-right: 5px; }
   #library .support-item-text strong { font-size: 14px; }
   #library .support-item-id { width: 24px; min-width: 24px; height: 24px; }
   #library .item-chevron { width: 10px; }
@@ -2682,7 +2682,7 @@ body[data-page="library"] .frame {
   #library .library-page-header { margin-bottom: 12px; }
   #library-page-title { flex-basis: 100%; }
   #library-page-title .icon { display: none; }
-  #library .library-quick-search button { min-height: 36px; padding-inline: 10px; }
+  #library .library-quick-search button { min-height: 36px; padding-left: 10px; padding-right: 10px; }
   #library .library-shell { flex-direction: column; gap: 13px; }
   #library .library-detail, #library .no-detail { flex: 0 0 auto; width: 100%; }
   #library .library-rail { flex: auto; width: 100%; padding: 12px; }
@@ -35258,18 +35258,25 @@ var timerSource = tdxAsmSources.V06LED2S;
 
   function copyText(source, onResult, focusTarget) {
     function fallback() {
+      var copied = false;
       var field = document.createElement('textarea');
       field.value = source;
       field.className = 'copy-fallback';
       document.body.appendChild(field);
       field.select();
-      var copied = false;
       try {
         copied = document.execCommand('copy');
       } catch (error) {
         copied = false;
       }
       if (field.parentNode) field.parentNode.removeChild(field);
+      if (!copied && window.clipboardData && window.clipboardData.setData) {
+        try {
+          copied = Boolean(window.clipboardData.setData('Text', source));
+        } catch (error) {
+          copied = false;
+        }
+      }
       if (focusTarget) focusTarget.focus();
       onResult(copied);
     }
@@ -35285,6 +35292,7 @@ var timerSource = tdxAsmSources.V06LED2S;
 
   function encodeAsm(source) {
     var text = String(source || '').replace(/\r?\n/g, '\r\n');
+    if (typeof Uint8Array === 'undefined' || typeof tdxAsmGbk === 'undefined') return text;
     var bytes = new Uint8Array(text.length * 2);
     var length = 0;
     var i, code, mapped;
@@ -35302,22 +35310,77 @@ var timerSource = tdxAsmSources.V06LED2S;
     return bytes.subarray(0, length);
   }
 
+  function saveAsmInHta(filename, source) {
+    if (typeof ActiveXObject === 'undefined' || !document.getElementById('TDXPITEExamHelper')) return false;
+    var text = String(source || '').replace(/\r?\n/g, '\r\n');
+    var safeName = String(filename || 'EXPORT.ASM').replace(/[<>:"/\\|?*]+/g, '_');
+    try {
+      var fso = new ActiveXObject('Scripting.FileSystemObject');
+      var baseDir = '';
+      try {
+        var rawPath = decodeURIComponent(location.pathname || '').replace(/^\/([A-Za-z]:)/, '$1').replace(/\//g, '\\');
+        if (rawPath) baseDir = fso.GetParentFolderName(rawPath);
+      } catch (ignored) {
+        baseDir = '';
+      }
+      var targets = [];
+      if (baseDir) targets.push(baseDir + '\\EXPORT');
+      try {
+        var shell = new ActiveXObject('WScript.Shell');
+        var desktop = shell.SpecialFolders('Desktop');
+        if (desktop) targets.push(desktop);
+      } catch (ignored) {}
+      var i, dir, fullPath, stream;
+      for (i = 0; i < targets.length; i += 1) {
+        dir = targets[i];
+        try {
+          if (!fso.FolderExists(dir)) fso.CreateFolder(dir);
+          fullPath = dir + '\\' + safeName;
+          stream = new ActiveXObject('ADODB.Stream');
+          stream.Type = 2;
+          stream.Charset = 'gbk';
+          stream.Open();
+          stream.WriteText(text);
+          stream.SaveToFile(fullPath, 2);
+          stream.Close();
+          alert('已导出 GBK/CRLF 汇编文件：\n' + fullPath);
+          return true;
+        } catch (writeErr) {
+          try { if (stream) stream.Close(); } catch (ignored) {}
+        }
+      }
+    } catch (error) {
+      return false;
+    }
+    return false;
+  }
+
   function downloadAsm(filename, source) {
+    if (saveAsmInHta(filename, source)) return;
     var encoded = encodeAsm(source);
     var charset = typeof encoded === 'string' ? 'utf-8' : 'gbk';
-    var blob = new Blob([encoded], { type: 'text/plain;charset=' + charset });
-    if (navigator.msSaveOrOpenBlob) {
-      navigator.msSaveOrOpenBlob(blob, filename);
+    if (typeof Blob === 'undefined') {
+      alert('当前旧版浏览器不支持直接下载，请点击「复制代码」后在记事本以 ANSI 编码保存为 ' + filename);
       return;
     }
-    var link = document.createElement('a');
-    var url = URL.createObjectURL(blob);
-    link.href = url;
-    link.download = filename;
-    document.body.appendChild(link);
-    link.click();
-    if (link.parentNode) link.parentNode.removeChild(link);
-    setTimeout(function () { URL.revokeObjectURL(url); }, 3000);
+    var blob = new Blob([encoded], { type: 'text/plain;charset=' + charset });
+    if (navigator.msSaveOrOpenBlob) {
+      try {
+        if (navigator.msSaveOrOpenBlob(blob, filename)) return;
+      } catch (ignored) {}
+    }
+    if (window.URL && URL.createObjectURL) {
+      var link = document.createElement('a');
+      var url = URL.createObjectURL(blob);
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      if (link.parentNode) link.parentNode.removeChild(link);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 3000);
+      return;
+    }
+    alert('当前环境不支持直接下载，请点击「复制代码」后在记事本以 ANSI 编码保存为 ' + filename);
   }
 
   window.tdxRenderAsm = renderAsmListing;
@@ -35331,7 +35394,7 @@ var timerSource = tdxAsmSources.V06LED2S;
   }
 
   function inputState() {
-    var clock = Number(get('clock').dataset.hz);
+    var clock = Number(get('clock').getAttribute('data-hz'));
     var seconds = Number(get('interval').value);
     var pit = Number(get('pit').value);
     var ppi = Number(get('ppi').value);
@@ -35456,7 +35519,7 @@ var timerSource = tdxAsmSources.V06LED2S;
     var tab = get('tab-' + name);
     tab.onclick = function () { activateTab(name, false); };
     tab.onkeydown = function (event) {
-      if (event.key === 'Home' || event.key === 'End' || event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      if (event.key === 'Home' || event.key === 'End' || event.key === 'ArrowLeft' || event.key === 'ArrowRight' || event.key === 'Left' || event.key === 'Right') {
         event.preventDefault();
         var next = event.key === 'Home' ? 'code' : event.key === 'End' ? 'wiring' :
           tabNames[1 - tabNames.indexOf(name)];
@@ -35475,7 +35538,7 @@ var timerSource = tdxAsmSources.V06LED2S;
   function restore(seconds) {
     preset = seconds;
     all('.template').forEach(function (button) {
-      button.setAttribute('aria-pressed', String(Number(button.dataset.seconds) === preset));
+      button.setAttribute('aria-pressed', String(Number(button.getAttribute('data-seconds')) === preset));
     });
     put('preset-title', titles[preset]);
     put('preset-description', '每隔 ' + preset + ' 秒，从 D0 开始多点亮一盏灯。');
@@ -35503,7 +35566,7 @@ var timerSource = tdxAsmSources.V06LED2S;
   };
   wireChecks.forEach(function (input) { input.onchange = updateChecks; });
   all('.template').forEach(function (button) {
-    button.onclick = function () { restore(Number(button.dataset.seconds)); };
+    button.onclick = function () { restore(Number(button.getAttribute('data-seconds'))); };
   });
   get('template-search').oninput = function () {
     var query = this.value.replace(/^\s+|\s+$/g, '').toLowerCase();
@@ -35515,7 +35578,7 @@ var timerSource = tdxAsmSources.V06LED2S;
     for (var position = 7; position >= 0; position -= 1) {
       var lamp = document.createElement('i');
       lamp.setAttribute('aria-hidden', 'true');
-      if (position < Number(row.dataset.lit)) lamp.className = 'lit';
+      if (position < Number(row.getAttribute('data-lit'))) lamp.className = 'lit';
       row.appendChild(lamp);
     }
   });
@@ -35733,15 +35796,16 @@ var timerSource = tdxAsmSources.V06LED2S;
 
   function selectTool(id) {
     all('.tools-nav button').forEach(function (item) {
-      var selected = item.dataset.tool === id;
+      var toolId = item.getAttribute('data-tool');
+      var selected = toolId === id;
       item.setAttribute('aria-pressed', String(selected));
-      get(item.dataset.tool).hidden = !selected;
+      get(toolId).hidden = !selected;
     });
     get('tool-copy-feedback').hidden = true;
   }
 
   all('.tools-nav button').forEach(function (button) {
-    button.onclick = function () { location.hash = 'tools/' + button.dataset.tool; };
+    button.onclick = function () { location.hash = 'tools/' + button.getAttribute('data-tool'); };
   });
 
   /* ---------- 防冲突片选与连线求解器 ---------- */
@@ -36110,7 +36174,7 @@ var timerSource = tdxAsmSources.V06LED2S;
     get('sidebar-backdrop').onclick = function () { setSidebarOpen(false); };
   }
   document.addEventListener('keydown', function (event) {
-    if (event.key === 'Escape') setSidebarOpen(false);
+    if (event.key === 'Escape' || event.key === 'Esc') setSidebarOpen(false);
   });
 
   function setSidebarCollapsed(collapsed, persist) {
@@ -36151,7 +36215,7 @@ var timerSource = tdxAsmSources.V06LED2S;
     document.body.setAttribute('data-page', page);
     var topPage = (page === 'workbench' || page === 'tools') ? 'library' : page;
     all('.main-nav a').forEach(function (link) {
-      if (link.dataset.page === topPage) link.setAttribute('aria-current', 'page');
+      if (link.getAttribute('data-page') === topPage) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');
     });
     put('topbar-current', pageLabels[page]);
@@ -44389,10 +44453,11 @@ var timerSource = tdxAsmSources.V06LED2S;
     if (wasAsm && name !== 'asm' && code.clientHeight) restoreCodeScroll = code.scrollTop;
     document.body.setAttribute('data-rec-tab', name);
     all('[data-result-tab]').forEach(function (button) {
-      var selected = button.dataset.resultTab === name;
+      var tabId = button.getAttribute('data-result-tab');
+      var selected = tabId === name;
       button.setAttribute('aria-selected', String(selected));
       button.tabIndex = selected ? 0 : -1;
-      $('result-' + button.dataset.resultTab).hidden = !selected;
+      $('result-' + tabId).hidden = !selected;
       if (selected && focus) button.focus();
     });
     $('rec-wire-progress-box').hidden = name !== 'wiring';
@@ -44788,14 +44853,15 @@ var timerSource = tdxAsmSources.V06LED2S;
     input.focus();
   };
   all('[data-result-tab]').forEach(function (button) {
-    button.onclick = function () { showTab(button.dataset.resultTab, false); };
+    button.onclick = function () { showTab(button.getAttribute('data-result-tab'), false); };
     button.onkeydown = function (event) {
-      if (event.key === 'ArrowLeft' || event.key === 'ArrowRight' || event.key === 'Home' || event.key === 'End') {
+      if (event.key === 'ArrowLeft' || event.key === 'ArrowRight' || event.key === 'Left' || event.key === 'Right' || event.key === 'Home' || event.key === 'End') {
         event.preventDefault();
         var tabs = ['wiring', 'asm', 'verify'];
-        var index = tabs.indexOf(button.dataset.resultTab);
+        var index = tabs.indexOf(button.getAttribute('data-result-tab'));
+        var isLeft = event.key === 'ArrowLeft' || event.key === 'Left';
         var next = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 :
-          (index + (event.key === 'ArrowLeft' ? tabs.length - 1 : 1)) % tabs.length;
+          (index + (isLeft ? tabs.length - 1 : 1)) % tabs.length;
         showTab(tabs[next], true);
       }
     };
@@ -47712,7 +47778,13 @@ var tdxLibraryModuleAsm = (function () {
   function updateQuestionRoute() {
     if (!selected || !/^#practice(?:\/|$)/.test(location.hash) || !window.history || !window.history.replaceState) return;
     var targetHash = '#practice/' + selected.id;
-    if (location.hash !== targetHash) window.history.replaceState(null, '', targetHash);
+    if (location.hash !== targetHash) {
+      try {
+        window.history.replaceState(null, '', targetHash);
+      } catch (ignored) {
+        // file:// in IE11 / HTA may reject history.replaceState
+      }
+    }
   }
 
   function applyFilters(forceFirst) {

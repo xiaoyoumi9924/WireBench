@@ -390,7 +390,13 @@
   function updateQuestionRoute() {
     if (!selected || !/^#practice(?:\/|$)/.test(location.hash) || !window.history || !window.history.replaceState) return;
     var targetHash = '#practice/' + selected.id;
-    if (location.hash !== targetHash) window.history.replaceState(null, '', targetHash);
+    if (location.hash !== targetHash) {
+      try {
+        window.history.replaceState(null, '', targetHash);
+      } catch (ignored) {
+        // file:// in IE11 / HTA may reject history.replaceState
+      }
+    }
   }
 
   function applyFilters(forceFirst) {

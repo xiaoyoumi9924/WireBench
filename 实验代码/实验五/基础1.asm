@@ -1,9 +1,9 @@
-; E05B1  依次向 TLC7528 输出锯齿、矩形、三角和阶梯的采样值，再重复这一轮。
+; E05B1  ������ TLC7528 �����ݡ����Ρ����Ǻͽ��ݵĲ���ֵ�����ظ���һ�֡�
 
 CODE SEGMENT
 ASSUME CS:CODE
 
-; 大模块：启动与初始化。先配置本实验所需的硬件，再进入主程序。
+; ��ģ�飺�������ʼ���������ñ�ʵ�������Ӳ�����ٽ���������
 START:
 NEXT_GROUP:
     MOV BX, 16
@@ -42,7 +42,7 @@ REPEAT_STAIR:
     JNZ REPEAT_STAIR
     JMP NEXT_GROUP
 
-; 子程序：样值逐步增加，回到起点后形成下一周期的锯齿波。
+; �ӳ�����ֵ�����ӣ��ص������γ���һ���ڵľ�ݲ���
 SAWTOOTH PROC NEAR
     XOR AL, AL
 SAW_SAMPLE:
@@ -53,7 +53,7 @@ SAW_DONE:
     RET
 SAWTOOTH ENDP
 
-; 子程序：在高、低电平间切换并保持，形成方波。
+; �ӳ����ڸߡ��͵�ƽ���л������֣��γɷ�����
 SQUARE_WAVE PROC NEAR
     XOR AL, AL
     MOV CX, 128
@@ -69,7 +69,7 @@ SQUARE_DONE:
     RET
 SQUARE_WAVE ENDP
 
-; 子程序：先递增样值再递减样值，形成三角波。
+; �ӳ����ȵ�����ֵ�ٵݼ���ֵ���γ����ǲ���
 TRIANGLE_WAVE PROC NEAR
     XOR AL, AL
 TRIANGLE_UP:
@@ -86,14 +86,14 @@ TRIANGLE_DONE:
     RET
 TRIANGLE_WAVE ENDP
 
-; 子程序：每档样值维持一段时间，再跳到下一档，形成阶梯波。
+; �ӳ���ÿ����ֵά��һ��ʱ�䣬��������һ�����γɽ��ݲ���
 STAIRCASE PROC NEAR
     XOR SI, SI
     MOV DI, 8 - 1
 STAIR_NEXT:
     MOV AX, 255
     MUL SI
-    ; 电平 = 阶梯序号 * 255 / (阶梯数 - 1)。
+    ; ��ƽ = ������� * 255 / (������ - 1)��
     DIV DI
     MOV CX, 32
 STAIR_REPEAT:
@@ -106,7 +106,7 @@ STAIR_DONE:
     RET
 STAIRCASE ENDP
 
-; 子程序：把当前样值写入 DAC，并保持到下一次更新。
+; �ӳ��򣺰ѵ�ǰ��ֵд�� DAC�������ֵ���һ�θ��¡�
 OUTPUT_SAMPLE PROC NEAR
     PUSH DX
     PUSH CX
@@ -124,7 +124,7 @@ CODE ENDS
 
 DGROUP GROUP STACK_SEG
 
-; 堆栈段：预留 256 字节，供子程序调用或中断保存现场。
+; ��ջ�Σ�Ԥ�� 256 �ֽڣ����ӳ�����û��жϱ����ֳ���
 STACK_SEG SEGMENT PARA STACK 'STACK'
     DB 100H DUP (?)
 STACK_SEG ENDS

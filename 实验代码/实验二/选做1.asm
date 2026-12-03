@@ -1,10 +1,10 @@
-; E02O1  从 8000:0001 开始，每次把 AX 的一个字写入 SRAM，SI 加 2。
+; E02O1  �� 8000:0001 ��ʼ��ÿ�ΰ� AX ��һ����д�� SRAM��SI �� 2��
 
 CODE SEGMENT
 ASSUME CS:CODE
 
 START:
-    ; 外扩 SRAM 的段地址是 8000H，用 DS 配合偏移访问。
+    ; ���� SRAM �Ķε�ַ�� 8000H���� DS ���ƫ�Ʒ��ʡ�
     MOV AX, 8000H
     MOV DS, AX
     MOV SI, 1
@@ -24,7 +24,7 @@ CODE ENDS
 
 DGROUP GROUP STACK_SEG
 
-; 堆栈段：预留 256 字节，供子程序调用或中断保存现场。
+; ��ջ�Σ�Ԥ�� 256 �ֽڣ����ӳ�����û��жϱ����ֳ���
 STACK_SEG SEGMENT PARA STACK 'STACK'
     DB 100H DUP (?)
 STACK_SEG ENDS

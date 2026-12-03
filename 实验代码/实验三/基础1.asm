@@ -1,15 +1,15 @@
-; E03B1  沿用实验箱已初始化的主 8259，安装 IRQ7 的 0FH 中断向量。
+; E03B1  ����ʵ�����ѳ�ʼ������ 8259����װ IRQ7 �� 0FH �ж�������
 
 CODE SEGMENT
 ASSUME CS:CODE, DS:DGROUP, SS:DGROUP
 DGROUP GROUP DATA_SEG, STACK_SEG
 
-; 大模块：启动与初始化。先配置本实验所需的硬件，再进入主程序。
+; ��ģ�飺�������ʼ���������ñ�ʵ�������Ӳ�����ٽ���������
 START:
     MOV AX, DGROUP
     MOV DS, AX
     MOV WORD PTR PENDING, 0
-    ; 安装中断：关中断后保存旧向量和原 8259 掩码，再写入本程序的入口。
+    ; ��װ�жϣ����жϺ󱣴��������ԭ 8259 ���룬��д�뱾�������ڡ�
     CLI
     XOR AX, AX
     MOV ES, AX
@@ -22,12 +22,12 @@ START:
     MOV WORD PTR ES:[3CH], OFFSET HANDLE_IRQ7
     MOV WORD PTR ES:[3CH+2], CS
     MOV AL, OLD_MASK
-    ; 以旧掩码为基准，放通 IRQ7，保留系统原有中断位。
+    ; �Ծ�����Ϊ��׼����ͨ IRQ7������ϵͳԭ���ж�λ��
     AND AL, 07FH
     OUT 21H, AL
     STI
 
-; 大模块：主循环。完成一轮处理后返回本标号，持续执行实验功能。
+; ��ģ�飺��ѭ�������һ�ִ����󷵻ر���ţ�����ִ��ʵ�鹦�ܡ�
 MAIN_LOOP:
     CLI
     CMP WORD PTR PENDING, 0
@@ -42,7 +42,7 @@ MAIN_LOOP:
 NO_EVENT:
     STI
 
-; 检查退出键，将退出处理留给主程序。
+; ����˳��������˳���������������
 CHECK_ESCAPE:
     MOV AH, 01H
     INT 16H
@@ -52,7 +52,7 @@ CHECK_ESCAPE:
     CMP AL, 1BH
     JNE MAIN_LOOP
 
-    ; 退出清理：关中断后恢复原掩码与向量，避免影响下一次运行。
+    ; �˳����������жϺ�ָ�ԭ����������������Ӱ����һ�����С�
     CLI
     MOV AL, OLD_MASK
     OUT 21H, AL
@@ -66,14 +66,14 @@ CHECK_ESCAPE:
     MOV AX, 4C00H
     INT 21H
 
-; 大模块：IRQ7 中断处理。保护用到的寄存器，处理事件后发送 EOI 并返回。
+; ��ģ�飺IRQ7 �жϴ����������õ��ļĴ����������¼����� EOI �����ء�
 HANDLE_IRQ7:
     PUSH AX
     PUSH DS
     MOV AX, DGROUP
     MOV DS, AX
     INC WORD PTR PENDING
-    ; 给主 8259 发送 EOI（67H），结束 IRQ7。
+    ; ���� 8259 ���� EOI��67H�������� IRQ7��
     MOV AL, 67H
     OUT 20H, AL
     POP DS
@@ -82,7 +82,7 @@ HANDLE_IRQ7:
 
 CODE ENDS
 
-; 数据段：保存运行状态、缓冲区和程序需要的查找表。
+; ���ݶΣ���������״̬���������ͳ�����Ҫ�Ĳ��ұ���
 DATA_SEG SEGMENT WORD PUBLIC 'DATA'
 OLD_MASK DB 0
 OLD_IRQ7_OFF DW 0
@@ -91,7 +91,7 @@ OLD_IRQ7_SEG DW 0
 PENDING DW 0
 DATA_SEG ENDS
 
-; 堆栈段：预留 256 字节，供子程序调用或中断保存现场。
+; ��ջ�Σ�Ԥ�� 256 �ֽڣ����ӳ�����û��жϱ����ֳ���
 STACK_SEG SEGMENT PARA STACK 'STACK'
     DB 100H DUP (?)
 STACK_SEG ENDS

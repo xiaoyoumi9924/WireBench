@@ -8047,10 +8047,11 @@
     if (wasAsm && name !== 'asm' && code.clientHeight) restoreCodeScroll = code.scrollTop;
     document.body.setAttribute('data-rec-tab', name);
     all('[data-result-tab]').forEach(function (button) {
-      var selected = button.dataset.resultTab === name;
+      var tabId = button.getAttribute('data-result-tab');
+      var selected = tabId === name;
       button.setAttribute('aria-selected', String(selected));
       button.tabIndex = selected ? 0 : -1;
-      $('result-' + button.dataset.resultTab).hidden = !selected;
+      $('result-' + tabId).hidden = !selected;
       if (selected && focus) button.focus();
     });
     $('rec-wire-progress-box').hidden = name !== 'wiring';
@@ -8446,14 +8447,15 @@
     input.focus();
   };
   all('[data-result-tab]').forEach(function (button) {
-    button.onclick = function () { showTab(button.dataset.resultTab, false); };
+    button.onclick = function () { showTab(button.getAttribute('data-result-tab'), false); };
     button.onkeydown = function (event) {
-      if (event.key === 'ArrowLeft' || event.key === 'ArrowRight' || event.key === 'Home' || event.key === 'End') {
+      if (event.key === 'ArrowLeft' || event.key === 'ArrowRight' || event.key === 'Left' || event.key === 'Right' || event.key === 'Home' || event.key === 'End') {
         event.preventDefault();
         var tabs = ['wiring', 'asm', 'verify'];
-        var index = tabs.indexOf(button.dataset.resultTab);
+        var index = tabs.indexOf(button.getAttribute('data-result-tab'));
+        var isLeft = event.key === 'ArrowLeft' || event.key === 'Left';
         var next = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 :
-          (index + (event.key === 'ArrowLeft' ? tabs.length - 1 : 1)) % tabs.length;
+          (index + (isLeft ? tabs.length - 1 : 1)) % tabs.length;
         showTab(tabs[next], true);
       }
     };

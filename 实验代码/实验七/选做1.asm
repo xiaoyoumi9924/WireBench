@@ -1,11 +1,11 @@
-; E07O1  把 a~z 的 ASCII 码写入 0000:3000，再用 9600、8E1 逐字节自发自收。
+; E07O1  �� a~z �� ASCII ��д�� 0000:3000������ 9600��8E1 ���ֽ��Է����ա�
 
 CODE SEGMENT
 ASSUME CS:CODE
 
-; 大模块：启动与初始化。先配置本实验所需的硬件，再进入主程序。
+; ��ģ�飺�������ʼ���������ñ�ʵ�������Ӳ�����ٽ���������
 START:
-    ; 设置 8254：通道 2 设为方式 3，初值按低、高字节顺序写入。
+    ; ���� 8254��ͨ�� 2 ��Ϊ��ʽ 3����ֵ���͡����ֽ�˳��д�롣
     MOV DX, 0646H
     MOV AL, 0B6H
     OUT DX, AL
@@ -17,11 +17,11 @@ START:
 
     MOV DX, 0602H
     XOR AL, AL
-    ; 即使上一次停在同步模式，也先进入命令状态。
+    ; ��ʹ��һ��ͣ��ͬ��ģʽ��Ҳ�Ƚ�������״̬��
     OUT DX, AL
     OUT DX, AL
     OUT DX, AL
-    ; 配置 8251：软件复位后写方式字和命令字，再进行串口收发。
+    ; ���� 8251��������λ��д��ʽ�ֺ������֣��ٽ��д����շ���
     MOV AL, 40H
     OUT DX, AL
     MOV AL, 7EH
@@ -44,11 +44,11 @@ FILL_SOURCE:
     MOV DI, 4000H
     MOV CX, 26
 
-; 等待串口可发送和可接收，完成一个字节的收发。
+; �ȴ����ڿɷ��ͺͿɽ��գ����һ���ֽڵ��շ���
 TRANSFER_BYTE:
     MOV DX, 0602H
 
-; 查询 TxRDY 位，发送端准备好后才写数据。
+; ��ѯ TxRDY λ�����Ͷ�׼���ú��д���ݡ�
 WAIT_TX:
     IN  AL, DX
     TEST AL, 38H
@@ -61,7 +61,7 @@ WAIT_TX:
 
     MOV DX, 0602H
 
-; 查询 RxRDY 位，有数据可读后才读取串口。
+; ��ѯ RxRDY λ�������ݿɶ���Ŷ�ȡ���ڡ�
 WAIT_RX:
     IN  AL, DX
     TEST AL, 38H
@@ -88,7 +88,7 @@ SERIAL_ERROR:
     MOV BL, 'P'
 REPORT_ERROR:
     MOV DX, 0602H
-    ; 停止发送和接收，复位错误标志。
+    ; ֹͣ���ͺͽ��գ���λ�����־��
     MOV AL, 10H
     OUT DX, AL
     MOV DL, BL
@@ -101,7 +101,7 @@ CODE ENDS
 
 DGROUP GROUP STACK_SEG
 
-; 堆栈段：预留 256 字节，供子程序调用或中断保存现场。
+; ��ջ�Σ�Ԥ�� 256 �ֽڣ����ӳ�����û��жϱ����ֳ���
 STACK_SEG SEGMENT PARA STACK 'STACK'
     DB 100H DUP (?)
 STACK_SEG ENDS

@@ -762,12 +762,32 @@ test('Root launcher & Exam pack artifacts exist, HTA has BOM & zero unresolved C
   assert(htaBuf[0] === 0xEF && htaBuf[1] === 0xBB && htaBuf[2] === 0xBF, 'HTA must start with UTF-8 BOM');
   const htaText = htaBuf.toString('utf8');
   assert(htaText.includes('<HTA:APPLICATION'), 'HTA missing HTA:APPLICATION tag');
-  const stylePart = htaText.match(/<style>([\s\S]*?)<\/style>/)[1];
-  assert(!/var\(--/.test(stylePart), 'HTA style still contains unresolved CSS var(--)');
+  for (const [label, filePath] of [['root HTML', rootEntryPath], ['pack HTML', htmlPath], ['pack HTA', htaPath]]) {
+    const content = fs.readFileSync(filePath, 'utf8');
+    const stylePart = content.match(/<style>([\s\S]*?)<\/style>/)[1];
+    assert(!/var\(--/.test(stylePart), label + ' style still contains unresolved CSS var(--)');
+    assert(!/padding-inline\s*:/.test(stylePart), label + ' style still contains IE11-incompatible padding-inline');
+    assert(content.includes('X-UA-Compatible'), label + ' missing X-UA-Compatible meta tag');
+  }
+  const guidesDir = path.join(PACK, 'assets/guides');
+  for (const guideFile of fs.readdirSync(guidesDir).filter(f => f.endsWith('.txt'))) {
+    const gBuf = fs.readFileSync(path.join(guidesDir, guideFile));
+    assert(gBuf[0] === 0xEF && gBuf[1] === 0xBB && gBuf[2] === 0xBF, 'Guide must have UTF-8 BOM for Win7 Notepad: ' + guideFile);
+    const lfOnly = gBuf.toString('latin1').replace(/\r\n/g, '').split('\n').length - 1;
+    assert.strictEqual(lfOnly, 0, 'Guide must use CRLF for Win7 Notepad: ' + guideFile);
+  }
   const asmFiles = fs.readdirSync(path.join(PACK, 'ASM')).filter(f => f.endsWith('.ASM'));
   const baodiFiles = fs.readdirSync(path.join(PACK, 'BAODI')).filter(f => f.endsWith('.ASM'));
   assert.strictEqual(asmFiles.length, 140, 'Expected 140 exported ASM files');
   assert.strictEqual(baodiFiles.length, 24, 'Expected 24 exported BAODI ASM files');
+  for (const [dirName, list] of [['ASM', asmFiles], ['BAODI', baodiFiles]]) {
+    for (const f of list) {
+      const buf = fs.readFileSync(path.join(PACK, dirName, f));
+      assert(!(buf[0] === 0xEF && buf[1] === 0xBB && buf[2] === 0xBF), dirName + '/' + f + ' must not have UTF-8 BOM');
+      asmDecoder.decode(buf);
+      assert.strictEqual(buf.toString('latin1').replace(/\r\n/g, '').split('\n').length - 1, 0, dirName + '/' + f + ' must use CRLF');
+    }
+  }
   assert(fs.existsSync(path.join(PACK, 'assets/FIG/P48.png')), 'Missing FIG assets');
   assert(fs.existsSync(path.join(PACK, 'assets/guides/01_先看这里.txt')), 'Missing guide assets');
 });

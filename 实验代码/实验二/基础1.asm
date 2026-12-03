@@ -1,10 +1,10 @@
-; E02B1  令 DS=8000H、SI=0，逐次把 AX 的 0000H~000FH 写成规则字。
+; E02B1  �� DS=8000H��SI=0����ΰ� AX �� 0000H~000FH д�ɹ����֡�
 
 CODE SEGMENT
 ASSUME CS:CODE
 
 START:
-    ; 外扩 SRAM 的段地址是 8000H，用 DS 配合偏移访问。
+    ; ���� SRAM �Ķε�ַ�� 8000H���� DS ���ƫ�Ʒ��ʡ�
     MOV AX, 8000H
     MOV DS, AX
     XOR SI, SI
@@ -24,7 +24,7 @@ CODE ENDS
 
 DGROUP GROUP STACK_SEG
 
-; 堆栈段：预留 256 字节，供子程序调用或中断保存现场。
+; ��ջ�Σ�Ԥ�� 256 �ֽڣ����ӳ�����û��жϱ����ֳ���
 STACK_SEG SEGMENT PARA STACK 'STACK'
     DB 100H DUP (?)
 STACK_SEG ENDS

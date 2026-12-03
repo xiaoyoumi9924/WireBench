@@ -1,25 +1,25 @@
-; E08B2  把 123456 的段码按左到右放入显示缓冲区，反复扫描六位。
+; E08B2  �� 123456 �Ķ��밴���ҷ�����ʾ������������ɨ����λ��
 
 CODE SEGMENT
 ASSUME CS:CODE, DS:DGROUP, SS:DGROUP
 DGROUP GROUP DATA_SEG, STACK_SEG
 
-; 大模块：启动与初始化。先配置本实验所需的硬件，再进入主程序。
+; ��ģ�飺�������ʼ���������ñ�ʵ�������Ӳ�����ٽ���������
 START:
     MOV AX, DGROUP
     MOV DS, AX
-    ; 初始化 8255：向控制口写入 81H，方式 0，A、B 口输出，C 口高四位输出、低四位输入。
+    ; ��ʼ�� 8255������ƿ�д�� 81H����ʽ 0��A��B �������C �ڸ���λ���������λ���롣
     MOV DX, 0606H
     MOV AL, 81H
     OUT DX, AL
     CALL BLANK_DISPLAY
 
-; 大模块：主循环。持续刷新数码管，处理读到的按键或运行状态。
+; ��ģ�飺��ѭ��������ˢ������ܣ����������İ���������״̬��
 MAIN_LOOP:
     CALL REFRESH_DISPLAY
     JMP MAIN_LOOP
 
-; 子程序：依次刷新各位数码管，让缓冲区内容连续显示。
+; �ӳ�������ˢ�¸�λ����ܣ��û���������������ʾ��
 REFRESH_DISPLAY PROC NEAR
     XOR SI, SI
 REFRESH_NEXT:
@@ -34,7 +34,7 @@ REFRESH_NEXT:
     RET
 REFRESH_DISPLAY ENDP
 
-; 子程序：换位前先关显示，再送段码和位选，避免换位时串亮。
+; �ӳ��򣺻�λǰ�ȹ���ʾ�����Ͷ����λѡ�����⻻λʱ������
 SHOW_DIGIT PROC NEAR
     MOV DX, 0602H
     XCHG AL, AH
@@ -50,19 +50,19 @@ SHOW_DIGIT PROC NEAR
     RET
 SHOW_DIGIT ENDP
 
-; 子程序：关闭所有位选，使数码管熄屏。
+; �ӳ��򣺹ر�����λѡ��ʹ�����Ϩ����
 BLANK_DISPLAY PROC NEAR
     MOV AX, 0FF00H
     CALL SHOW_DIGIT
     RET
 BLANK_DISPLAY ENDP
 
-    ; 子程序：消耗指定的循环次数，等待信号稳定或保持输出。
+    ; �ӳ�������ָ����ѭ���������ȴ��ź��ȶ��򱣳������
 HOLD_DIGIT PROC NEAR
     PUSH CX
     MOV CX, 2400
 
-; 延时保持当前位亮起，也给按键扫描留出稳定时间。
+; ��ʱ���ֵ�ǰλ����Ҳ������ɨ�������ȶ�ʱ�䡣
 DISPLAY_DELAY:
     LOOP DISPLAY_DELAY
     POP CX
@@ -71,13 +71,13 @@ HOLD_DIGIT ENDP
 
 CODE ENDS
 
-; 数据段：保存运行状态、缓冲区和程序需要的查找表。
+; ���ݶΣ���������״̬���������ͳ�����Ҫ�Ĳ��ұ���
 DATA_SEG SEGMENT WORD PUBLIC 'DATA'
 DIGIT_MASKS DB 0FEH, 0FDH, 0FBH, 0F7H, 0EFH, 0DFH
 DISPLAY_BUF DB 06H, 5BH, 4FH, 66H, 6DH, 7DH
 DATA_SEG ENDS
 
-; 堆栈段：预留 256 字节，供子程序调用或中断保存现场。
+; ��ջ�Σ�Ԥ�� 256 �ֽڣ����ӳ�����û��жϱ����ֳ���
 STACK_SEG SEGMENT PARA STACK 'STACK'
     DB 100H DUP (?)
 STACK_SEG ENDS

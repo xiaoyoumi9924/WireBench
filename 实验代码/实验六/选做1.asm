@@ -1,14 +1,14 @@
-; E06O1  8254 的计数器 0 用方式 2 把 18.432kHz 分频成 1Hz，OUT0 触发 IRQ7。
+; E06O1  8254 �ļ����� 0 �÷�ʽ 2 �� 18.432kHz ��Ƶ�� 1Hz��OUT0 ���� IRQ7��
 
 CODE SEGMENT
 ASSUME CS:CODE, DS:DGROUP, SS:DGROUP
 DGROUP GROUP DATA_SEG, STACK_SEG
 
-; 大模块：启动与初始化。先配置本实验所需的硬件，再进入主程序。
+; ��ģ�飺�������ʼ���������ñ�ʵ�������Ӳ�����ٽ���������
 START:
     MOV AX, DGROUP
     MOV DS, AX
-    ; 初始化 8255：向控制口写入 90H，方式 0，A 口输入、B 和 C 口输出。
+    ; ��ʼ�� 8255������ƿ�д�� 90H����ʽ 0��A �����롢B �� C �������
     MOV DX, 0646H
     MOV AL, 90H
     OUT DX, AL
@@ -16,7 +16,7 @@ START:
     MOV LED_STATE, AL
     MOV DX, 0642H
     OUT DX, AL
-    ; 安装中断：关中断后保存旧向量和原 8259 掩码，再写入本程序的入口。
+    ; ��װ�жϣ����жϺ󱣴��������ԭ 8259 ���룬��д�뱾�������ڡ�
     CLI
     XOR AX, AX
     MOV ES, AX
@@ -30,12 +30,12 @@ START:
     MOV WORD PTR ES:[3CH+2], CS
     CALL PROGRAM_SECOND_TIMER
     MOV AL, OLD_MASK
-    ; 以旧掩码为基准，放通 IRQ7，保留系统原有中断位。
+    ; �Ծ�����Ϊ��׼����ͨ IRQ7������ϵͳԭ���ж�λ��
     AND AL, 07FH
     OUT 21H, AL
     STI
 
-; 大模块：主循环。查询键盘处理退出，硬件中断在后台响应。
+; ��ģ�飺��ѭ������ѯ���̴����˳���Ӳ���ж��ں�̨��Ӧ��
 MAIN_LOOP:
     MOV AH, 01H
     INT 16H
@@ -45,9 +45,9 @@ MAIN_LOOP:
     CMP AL, 1BH
     JNE MAIN_LOOP
 
-    ; 退出清理：关中断后恢复原掩码与向量，避免影响下一次运行。
+    ; �˳����������жϺ�ָ�ԭ����������������Ӱ����һ�����С�
     CLI
-    ; 设置 8254：通道 0 改为方式 0，此控制字本身不装入新初值。
+    ; ���� 8254��ͨ�� 0 ��Ϊ��ʽ 0���˿����ֱ�����װ���³�ֵ��
     MOV DX, 0606H
     MOV AL, 30H
     OUT DX, AL
@@ -63,22 +63,22 @@ MAIN_LOOP:
     MOV AX, 4C00H
     INT 21H
 
-; 大模块：IRQ7 中断处理。保护用到的寄存器，处理事件后发送 EOI 并返回。
+; ��ģ�飺IRQ7 �жϴ����������õ��ļĴ����������¼����� EOI �����ء�
 HANDLE_IRQ7:
     PUSH AX
     PUSH DX
     PUSH DS
-    ; 先把数据段组的段址装入 DS，后续才能访问程序变量。
+    ; �Ȱ����ݶ���Ķ�ַװ�� DS���������ܷ��ʳ��������
     MOV AX, DGROUP
     MOV DS, AX
 
-    ; 若初始化时已有挂起的定时请求，只清除标志并结束这次中断。
+    ; ����ʼ��ʱ���й���Ķ�ʱ����ֻ�����־����������жϡ�
     CMP BYTE PTR SKIP_EDGE, 0
     JE  TIMER_TICK
     MOV BYTE PTR SKIP_EDGE, 0
     JMP TIMER_EOI
 
-; 每次将灯码左移并置最低位为 1，逐盏点亮 LED。
+; ÿ�ν��������Ʋ������λΪ 1����յ���� LED��
 TIMER_TICK:
     MOV AL, LED_STATE
     SHL AL, 1
@@ -87,7 +87,7 @@ TIMER_TICK:
     MOV DX, 0642H
     OUT DX, AL
 
-; 给主 8259 发送 EOI（67H），随后恢复现场并用 IRET 返回。
+; ���� 8259 ���� EOI��67H�������ָ��ֳ����� IRET ���ء�
 TIMER_EOI:
     MOV AL, 67H
     OUT 20H, AL
@@ -96,9 +96,9 @@ TIMER_EOI:
     POP AX
     IRET
 
-; 子程序：配置 8254 定时器，按顺序写入计数初值的低、高字节。
+; �ӳ������� 8254 ��ʱ������˳��д�������ֵ�ĵ͡����ֽڡ�
 PROGRAM_SECOND_TIMER PROC NEAR
-    ; 设置 8254：通道 0 设为方式 2，初值按低、高字节顺序写入。
+    ; ���� 8254��ͨ�� 0 ��Ϊ��ʽ 2����ֵ���͡����ֽ�˳��д�롣
     MOV DX, 0606H
     MOV AL, 34H
     OUT DX, AL
@@ -108,7 +108,7 @@ PROGRAM_SECOND_TIMER PROC NEAR
     MOV AL, AH
     OUT DX, AL
 
-    ; 读 8259 的请求寄存器，记录定时器初始化后已经挂起的请求。
+    ; �� 8259 ������Ĵ�������¼��ʱ����ʼ�����Ѿ����������
     MOV AL, 0AH
     OUT 20H, AL
     IN  AL, 20H
@@ -119,7 +119,7 @@ PROGRAM_SECOND_TIMER ENDP
 
 CODE ENDS
 
-; 数据段：保存运行状态、缓冲区和程序需要的查找表。
+; ���ݶΣ���������״̬���������ͳ�����Ҫ�Ĳ��ұ���
 DATA_SEG SEGMENT WORD PUBLIC 'DATA'
 OLD_MASK DB 0
 OLD_IRQ7_OFF DW 0
@@ -129,7 +129,7 @@ LED_STATE DB 0
 SKIP_EDGE DB 0
 DATA_SEG ENDS
 
-; 堆栈段：预留 256 字节，供子程序调用或中断保存现场。
+; ��ջ�Σ�Ԥ�� 256 �ֽڣ����ӳ�����û��жϱ����ֳ���
 STACK_SEG SEGMENT PARA STACK 'STACK'
     DB 100H DUP (?)
 STACK_SEG ENDS

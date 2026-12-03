@@ -87,18 +87,25 @@ var timerSource = tdxAsmSources.V06LED2S;
 
   function copyText(source, onResult, focusTarget) {
     function fallback() {
+      var copied = false;
       var field = document.createElement('textarea');
       field.value = source;
       field.className = 'copy-fallback';
       document.body.appendChild(field);
       field.select();
-      var copied = false;
       try {
         copied = document.execCommand('copy');
       } catch (error) {
         copied = false;
       }
       if (field.parentNode) field.parentNode.removeChild(field);
+      if (!copied && window.clipboardData && window.clipboardData.setData) {
+        try {
+          copied = Boolean(window.clipboardData.setData('Text', source));
+        } catch (error) {
+          copied = false;
+        }
+      }
       if (focusTarget) focusTarget.focus();
       onResult(copied);
     }
@@ -114,6 +121,7 @@ var timerSource = tdxAsmSources.V06LED2S;
 
   function encodeAsm(source) {
     var text = String(source || '').replace(/\r?\n/g, '\r\n');
+    if (typeof Uint8Array === 'undefined' || typeof tdxAsmGbk === 'undefined') return text;
     var bytes = new Uint8Array(text.length * 2);
     var length = 0;
     var i, code, mapped;
@@ -131,22 +139,77 @@ var timerSource = tdxAsmSources.V06LED2S;
     return bytes.subarray(0, length);
   }
 
+  function saveAsmInHta(filename, source) {
+    if (typeof ActiveXObject === 'undefined' || !document.getElementById('TDXPITEExamHelper')) return false;
+    var text = String(source || '').replace(/\r?\n/g, '\r\n');
+    var safeName = String(filename || 'EXPORT.ASM').replace(/[<>:"/\\|?*]+/g, '_');
+    try {
+      var fso = new ActiveXObject('Scripting.FileSystemObject');
+      var baseDir = '';
+      try {
+        var rawPath = decodeURIComponent(location.pathname || '').replace(/^\/([A-Za-z]:)/, '$1').replace(/\//g, '\\');
+        if (rawPath) baseDir = fso.GetParentFolderName(rawPath);
+      } catch (ignored) {
+        baseDir = '';
+      }
+      var targets = [];
+      if (baseDir) targets.push(baseDir + '\\EXPORT');
+      try {
+        var shell = new ActiveXObject('WScript.Shell');
+        var desktop = shell.SpecialFolders('Desktop');
+        if (desktop) targets.push(desktop);
+      } catch (ignored) {}
+      var i, dir, fullPath, stream;
+      for (i = 0; i < targets.length; i += 1) {
+        dir = targets[i];
+        try {
+          if (!fso.FolderExists(dir)) fso.CreateFolder(dir);
+          fullPath = dir + '\\' + safeName;
+          stream = new ActiveXObject('ADODB.Stream');
+          stream.Type = 2;
+          stream.Charset = 'gbk';
+          stream.Open();
+          stream.WriteText(text);
+          stream.SaveToFile(fullPath, 2);
+          stream.Close();
+          alert('已导出 GBK/CRLF 汇编文件：\n' + fullPath);
+          return true;
+        } catch (writeErr) {
+          try { if (stream) stream.Close(); } catch (ignored) {}
+        }
+      }
+    } catch (error) {
+      return false;
+    }
+    return false;
+  }
+
   function downloadAsm(filename, source) {
+    if (saveAsmInHta(filename, source)) return;
     var encoded = encodeAsm(source);
     var charset = typeof encoded === 'string' ? 'utf-8' : 'gbk';
-    var blob = new Blob([encoded], { type: 'text/plain;charset=' + charset });
-    if (navigator.msSaveOrOpenBlob) {
-      navigator.msSaveOrOpenBlob(blob, filename);
+    if (typeof Blob === 'undefined') {
+      alert('当前旧版浏览器不支持直接下载，请点击「复制代码」后在记事本以 ANSI 编码保存为 ' + filename);
       return;
     }
-    var link = document.createElement('a');
-    var url = URL.createObjectURL(blob);
-    link.href = url;
-    link.download = filename;
-    document.body.appendChild(link);
-    link.click();
-    if (link.parentNode) link.parentNode.removeChild(link);
-    setTimeout(function () { URL.revokeObjectURL(url); }, 3000);
+    var blob = new Blob([encoded], { type: 'text/plain;charset=' + charset });
+    if (navigator.msSaveOrOpenBlob) {
+      try {
+        if (navigator.msSaveOrOpenBlob(blob, filename)) return;
+      } catch (ignored) {}
+    }
+    if (window.URL && URL.createObjectURL) {
+      var link = document.createElement('a');
+      var url = URL.createObjectURL(blob);
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      if (link.parentNode) link.parentNode.removeChild(link);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 3000);
+      return;
+    }
+    alert('当前环境不支持直接下载，请点击「复制代码」后在记事本以 ANSI 编码保存为 ' + filename);
   }
 
   window.tdxRenderAsm = renderAsmListing;
@@ -160,7 +223,7 @@ var timerSource = tdxAsmSources.V06LED2S;
   }
 
   function inputState() {
-    var clock = Number(get('clock').dataset.hz);
+    var clock = Number(get('clock').getAttribute('data-hz'));
     var seconds = Number(get('interval').value);
     var pit = Number(get('pit').value);
     var ppi = Number(get('ppi').value);
@@ -285,7 +348,7 @@ var timerSource = tdxAsmSources.V06LED2S;
     var tab = get('tab-' + name);
     tab.onclick = function () { activateTab(name, false); };
     tab.onkeydown = function (event) {
-      if (event.key === 'Home' || event.key === 'End' || event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      if (event.key === 'Home' || event.key === 'End' || event.key === 'ArrowLeft' || event.key === 'ArrowRight' || event.key === 'Left' || event.key === 'Right') {
         event.preventDefault();
         var next = event.key === 'Home' ? 'code' : event.key === 'End' ? 'wiring' :
           tabNames[1 - tabNames.indexOf(name)];
@@ -304,7 +367,7 @@ var timerSource = tdxAsmSources.V06LED2S;
   function restore(seconds) {
     preset = seconds;
     all('.template').forEach(function (button) {
-      button.setAttribute('aria-pressed', String(Number(button.dataset.seconds) === preset));
+      button.setAttribute('aria-pressed', String(Number(button.getAttribute('data-seconds')) === preset));
     });
     put('preset-title', titles[preset]);
     put('preset-description', '每隔 ' + preset + ' 秒，从 D0 开始多点亮一盏灯。');
@@ -332,7 +395,7 @@ var timerSource = tdxAsmSources.V06LED2S;
   };
   wireChecks.forEach(function (input) { input.onchange = updateChecks; });
   all('.template').forEach(function (button) {
-    button.onclick = function () { restore(Number(button.dataset.seconds)); };
+    button.onclick = function () { restore(Number(button.getAttribute('data-seconds'))); };
   });
   get('template-search').oninput = function () {
     var query = this.value.replace(/^\s+|\s+$/g, '').toLowerCase();
@@ -344,7 +407,7 @@ var timerSource = tdxAsmSources.V06LED2S;
     for (var position = 7; position >= 0; position -= 1) {
       var lamp = document.createElement('i');
       lamp.setAttribute('aria-hidden', 'true');
-      if (position < Number(row.dataset.lit)) lamp.className = 'lit';
+      if (position < Number(row.getAttribute('data-lit'))) lamp.className = 'lit';
       row.appendChild(lamp);
     }
   });
@@ -562,15 +625,16 @@ var timerSource = tdxAsmSources.V06LED2S;
 
   function selectTool(id) {
     all('.tools-nav button').forEach(function (item) {
-      var selected = item.dataset.tool === id;
+      var toolId = item.getAttribute('data-tool');
+      var selected = toolId === id;
       item.setAttribute('aria-pressed', String(selected));
-      get(item.dataset.tool).hidden = !selected;
+      get(toolId).hidden = !selected;
     });
     get('tool-copy-feedback').hidden = true;
   }
 
   all('.tools-nav button').forEach(function (button) {
-    button.onclick = function () { location.hash = 'tools/' + button.dataset.tool; };
+    button.onclick = function () { location.hash = 'tools/' + button.getAttribute('data-tool'); };
   });
 
   /* ---------- 防冲突片选与连线求解器 ---------- */
@@ -939,7 +1003,7 @@ var timerSource = tdxAsmSources.V06LED2S;
     get('sidebar-backdrop').onclick = function () { setSidebarOpen(false); };
   }
   document.addEventListener('keydown', function (event) {
-    if (event.key === 'Escape') setSidebarOpen(false);
+    if (event.key === 'Escape' || event.key === 'Esc') setSidebarOpen(false);
   });
 
   function setSidebarCollapsed(collapsed, persist) {
@@ -980,7 +1044,7 @@ var timerSource = tdxAsmSources.V06LED2S;
     document.body.setAttribute('data-page', page);
     var topPage = (page === 'workbench' || page === 'tools') ? 'library' : page;
     all('.main-nav a').forEach(function (link) {
-      if (link.dataset.page === topPage) link.setAttribute('aria-current', 'page');
+      if (link.getAttribute('data-page') === topPage) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');
     });
     put('topbar-current', pageLabels[page]);

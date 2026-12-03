@@ -103,10 +103,11 @@ def build_single_files():
 
     html_with_js = html.replace("</body>", inline_js, 1)
 
-    # 1. 考场交付包内：现代浏览器单文件离线 HTML（排在最前，一眼可见）
+    # 1. 考场交付包内：单文件离线 HTML（同步展开 CSS 变量，兼容 Win7 IE11 / 旧版浏览器与现代浏览器）
+    resolved_css = resolve_css_vars(css)
     out_html_content = html_with_js.replace(
         "<!-- INLINE_STYLE_HERE -->",
-        "<style>\n" + css + "\n</style>",
+        "<style>\n" + resolved_css + "\n</style>",
         1,
     )
     out_html_path = os.path.join(OUT_DIR, "01_【双击打开】考场助手.html")
@@ -120,7 +121,7 @@ def build_single_files():
         .replace("var assetRoot = 'assets/';", "var assetRoot = '考场交付包_TDX-PITE/assets/';")
     )
     root_entry_path = os.path.join(ROOT_DIR, "00_【双击打开】微机接口考场助手.html")
-    write_text(root_entry_path, root_html_content, bom=False, crlf=False)
+    write_text(root_entry_path, root_html_content, bom=False, crlf=True)
 
     # 2. Win7 原生独立桌面版 HTA（静态展开 CSS 变量 + HTA 头 + UTF-8 BOM）
     hta_tag = (
@@ -134,14 +135,13 @@ def build_single_files():
         '  SINGLEINSTANCE="yes"\n'
         '  WINDOWSTATE="maximize" />'
     )
-    hta_css = resolve_css_vars(css)
     hta_content = html_with_js.replace(
         '<meta http-equiv="X-UA-Compatible" content="IE=edge">',
         '<meta http-equiv="X-UA-Compatible" content="IE=edge">' + hta_tag,
         1,
     ).replace(
         "<!-- INLINE_STYLE_HERE -->",
-        "<style>\n" + hta_css + "\n</style>",
+        "<style>\n" + resolved_css + "\n</style>",
         1,
     )
     out_hta_path = os.path.join(OUT_DIR, "02_【Win7机房专用】考场助手.hta")
@@ -249,7 +249,19 @@ def copy_assets_and_readme():
         s = os.path.join(src_assets, sub)
         d = os.path.join(dst_assets, sub)
         if os.path.exists(s):
-            shutil.copytree(s, d, dirs_exist_ok=True)
+            if sub == "guides":
+                os.makedirs(d, exist_ok=True)
+                for fn in sorted(os.listdir(s)):
+                    if not fn.lower().endswith(".txt"):
+                        continue
+                    sp = os.path.join(s, fn)
+                    dp = os.path.join(d, fn)
+                    with open(sp, "r", encoding="utf-8-sig") as f:
+                        guide_text = f.read()
+                    write_text(sp, guide_text, bom=True, crlf=True)
+                    write_text(dp, guide_text, bom=True, crlf=True)
+            else:
+                shutil.copytree(s, d, dirs_exist_ok=True)
             print(f"[OK] Copied assets/{sub} ({len(os.listdir(s))} files)")
     os.makedirs(dst_assets, exist_ok=True)
     for artwork in ("recognition-hero.png", "library-chip-8255.png", "repair-hero.png"):

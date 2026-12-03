@@ -1,23 +1,23 @@
-; E04O3  ADC0809 每次完成转换时，EOC 上升沿触发主 8259 的 IRQ7。
+; E04O3  ADC0809 ÿ�����ת��ʱ��EOC �����ش����� 8259 �� IRQ7��
 
-; 将需要在调试器中查看的变量设为公开符号。
+; ����Ҫ�ڵ������в鿴�ı�����Ϊ�������š�
 PUBLIC VALUE
 
 CODE SEGMENT
 ASSUME CS:CODE, DS:DGROUP, SS:DGROUP
 DGROUP GROUP DATA_SEG, STACK_SEG
 
-; 大模块：启动与初始化。先配置本实验所需的硬件，再进入主程序。
+; ��ģ�飺�������ʼ���������ñ�ʵ�������Ӳ�����ٽ���������
 START:
     MOV AX, DGROUP
     MOV DS, AX
 
-    ; 初始化 8255：向控制口写入 99H，方式 0，A 和 C 口输入、B 口输出。
+    ; ��ʼ�� 8255������ƿ�д�� 99H����ʽ 0��A �� C �����롢B �������
     MOV DX, 0646H
     MOV AL, 99H
     OUT DX, AL
 
-    ; 安装中断：关中断后保存旧向量和原 8259 掩码，再写入本程序的入口。
+    ; ��װ�жϣ����жϺ󱣴��������ԭ 8259 ���룬��д�뱾�������ڡ�
     CLI
     XOR AX, AX
     MOV ES, AX
@@ -30,7 +30,7 @@ START:
     MOV WORD PTR ES:[3CH], OFFSET HANDLE_IRQ7
     MOV WORD PTR ES:[3CH+2], CS
     MOV AL, OLD_MASK
-    ; 以旧掩码为基准，放通 IRQ7，保留系统原有中断位。
+    ; �Ծ�����Ϊ��׼����ͨ IRQ7������ϵͳԭ���ж�λ��
     AND AL, 07FH
     OUT 21H, AL
     STI
@@ -39,12 +39,12 @@ START:
 SAMPLE:
     MOV BYTE PTR BUSY_CONVERSION, 1
 
-    ; 写 ADC0809 的 I/O 端口，启动一次转换。
+    ; д ADC0809 �� I/O �˿ڣ�����һ��ת����
     MOV DX, 0600H
     XOR AL, AL
     OUT DX, AL
 
-; 大模块：主循环。查询键盘处理退出，硬件中断在后台响应。
+; ��ģ�飺��ѭ������ѯ���̴����˳���Ӳ���ж��ں�̨��Ӧ��
 MAIN_LOOP:
     CMP BYTE PTR BUSY_CONVERSION, 0
     JE  SAMPLE
@@ -57,7 +57,7 @@ MAIN_LOOP:
     CMP AL, 1BH
     JNE MAIN_LOOP
 
-    ; 退出清理：关中断后恢复原掩码与向量，避免影响下一次运行。
+    ; �˳����������жϺ�ָ�ԭ����������������Ӱ����һ�����С�
     CLI
     MOV AL, OLD_MASK
     OUT 21H, AL
@@ -71,12 +71,12 @@ MAIN_LOOP:
     MOV AX, 4C00H
     INT 21H
 
-; 大模块：IRQ7 中断处理。保护用到的寄存器，处理事件后发送 EOI 并返回。
+; ��ģ�飺IRQ7 �жϴ����������õ��ļĴ����������¼����� EOI �����ء�
 HANDLE_IRQ7:
     PUSH AX
     PUSH DX
     PUSH DS
-    ; 先把数据段组的段址装入 DS，后续才能访问程序变量。
+    ; �Ȱ����ݶ���Ķ�ַװ�� DS���������ܷ��ʳ��������
     MOV AX, DGROUP
     MOV DS, AX
     CMP BYTE PTR BUSY_CONVERSION, 0
@@ -92,7 +92,7 @@ HANDLE_IRQ7:
     MOV BYTE PTR BUSY_CONVERSION, 0
 
 ADC_EOI:
-    ; 给主 8259 发送 EOI（67H），结束 IRQ7。
+    ; ���� 8259 ���� EOI��67H�������� IRQ7��
     MOV AL, 67H
     OUT 20H, AL
     POP DS
@@ -102,7 +102,7 @@ ADC_EOI:
 
 CODE ENDS
 
-; 数据段：保存运行状态、缓冲区和程序需要的查找表。
+; ���ݶΣ���������״̬���������ͳ�����Ҫ�Ĳ��ұ���
 DATA_SEG SEGMENT WORD PUBLIC 'DATA'
 OLD_MASK DB 0
 OLD_IRQ7_OFF DW 0
@@ -112,7 +112,7 @@ VALUE DB 0
 BUSY_CONVERSION DB 0
 DATA_SEG ENDS
 
-; 堆栈段：预留 256 字节，供子程序调用或中断保存现场。
+; ��ջ�Σ�Ԥ�� 256 �ֽڣ����ӳ�����û��жϱ����ֳ���
 STACK_SEG SEGMENT PARA STACK 'STACK'
     DB 100H DUP (?)
 STACK_SEG ENDS

@@ -1,10 +1,10 @@
-; E01O2  用 TEST 检查 A 口的最低位 K0，再选择要送往 B 口的灯码。
+; E01O2  �� TEST ��� A �ڵ����λ K0����ѡ��Ҫ���� B �ڵĵ��롣
 
 CODE SEGMENT
 ASSUME CS:CODE
 
 START:
-    ; 初始化 8255：向控制口写入 90H，方式 0，A 口输入、B 和 C 口输出。
+    ; ��ʼ�� 8255������ƿ�д�� 90H����ʽ 0��A �����롢B �� C �������
     MOV DX, 0646H
     MOV AL, 90H
     OUT DX, AL
@@ -28,7 +28,7 @@ CODE ENDS
 
 DGROUP GROUP STACK_SEG
 
-; 堆栈段：预留 256 字节，供子程序调用或中断保存现场。
+; ��ջ�Σ�Ԥ�� 256 �ֽڣ����ӳ�����û��жϱ����ֳ���
 STACK_SEG SEGMENT PARA STACK 'STACK'
     DB 100H DUP (?)
 STACK_SEG ENDS

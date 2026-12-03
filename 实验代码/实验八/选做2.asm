@@ -1,21 +1,21 @@
-; E08O2  动态扫描 123，每次 1 秒中断向右循环移动一格（越过最右端时绕回最左端）。
+; E08O2  ��̬ɨ�� 123��ÿ�� 1 ���ж�����ѭ���ƶ�һ��Խ�����Ҷ�ʱ�ƻ�����ˣ���
 
 CODE SEGMENT
 ASSUME CS:CODE, DS:DGROUP, SS:DGROUP
 DGROUP GROUP DATA_SEG, STACK_SEG
 
-; 大模块：启动与初始化。先配置本实验所需的硬件，再进入主程序。
+; ��ģ�飺�������ʼ���������ñ�ʵ�������Ӳ�����ٽ���������
 START:
     MOV AX, DGROUP
     MOV DS, AX
-    ; 初始化 8255：向控制口写入 81H，方式 0，A、B 口输出，C 口高四位输出、低四位输入。
+    ; ��ʼ�� 8255������ƿ�д�� 81H����ʽ 0��A��B �������C �ڸ���λ���������λ���롣
     MOV DX, 0606H
     MOV AL, 81H
     OUT DX, AL
     CALL BLANK_DISPLAY
 
     MOV BYTE PTR GROUP_POSITION, 0
-    ; 安装中断：关中断后保存旧向量和原 8259 掩码，再写入本程序的入口。
+    ; ��װ�жϣ����жϺ󱣴��������ԭ 8259 ���룬��д�뱾�������ڡ�
     CLI
     XOR AX, AX
     MOV ES, AX
@@ -29,12 +29,12 @@ START:
     MOV WORD PTR ES:[3CH+2], CS
     CALL PROGRAM_SECOND_TIMER
     MOV AL, OLD_MASK
-    ; 以旧掩码为基准，放通 IRQ7，保留系统原有中断位。
+    ; �Ծ�����Ϊ��׼����ͨ IRQ7������ϵͳԭ���ж�λ��
     AND AL, 07FH
     OUT 21H, AL
     STI
 
-; 大模块：主循环。完成一轮处理后返回本标号，持续执行实验功能。
+; ��ģ�飺��ѭ�������һ�ִ����󷵻ر���ţ�����ִ��ʵ�鹦�ܡ�
 MAIN_LOOP:
     XOR AX, AX
     MOV WORD PTR DISPLAY_BUF[0], AX
@@ -48,7 +48,7 @@ MAIN_LOOP:
     JB  PUT_TWO
     XOR BX, BX
 
-; 把一个两位十进制数拆成十位和个位，写入显示缓冲。
+; ��һ����λʮ���������ʮλ�͸�λ��д����ʾ���塣
 PUT_TWO:
     MOV BYTE PTR DISPLAY_BUF[BX], 5BH
     INC BX
@@ -67,9 +67,9 @@ PUT_THREE:
     CMP AL, 1BH
     JNE MAIN_LOOP
 
-    ; 退出清理：关中断后恢复原掩码与向量，避免影响下一次运行。
+    ; �˳����������жϺ�ָ�ԭ����������������Ӱ����һ�����С�
     CLI
-    ; 设置 8254：通道 0 改为方式 0，此控制字本身不装入新初值。
+    ; ���� 8254��ͨ�� 0 ��Ϊ��ʽ 0���˿����ֱ�����װ���³�ֵ��
     MOV DX, 0646H
     MOV AL, 30H
     OUT DX, AL
@@ -86,14 +86,14 @@ PUT_THREE:
     MOV AX, 4C00H
     INT 21H
 
-; 大模块：IRQ7 中断处理。保护用到的寄存器，处理事件后发送 EOI 并返回。
+; ��ģ�飺IRQ7 �жϴ����������õ��ļĴ����������¼����� EOI �����ء�
 HANDLE_IRQ7:
     PUSH AX
     PUSH DS
     MOV AX, DGROUP
     MOV DS, AX
 
-    ; 若初始化时已有挂起的定时请求，只清除标志并结束这次中断。
+    ; ����ʼ��ʱ���й���Ķ�ʱ����ֻ�����־����������жϡ�
     CMP BYTE PTR SKIP_EDGE, 0
     JE  TIMER_TICK
     MOV BYTE PTR SKIP_EDGE, 0
@@ -104,7 +104,7 @@ TIMER_TICK:
     JB  TIMER_EOI
     MOV BYTE PTR GROUP_POSITION, 0
 
-; 给主 8259 发送 EOI（67H），随后恢复现场并用 IRET 返回。
+; ���� 8259 ���� EOI��67H�������ָ��ֳ����� IRET ���ء�
 TIMER_EOI:
     MOV AL, 67H
     OUT 20H, AL
@@ -112,9 +112,9 @@ TIMER_EOI:
     POP AX
     IRET
 
-; 子程序：配置 8254 定时器，按顺序写入计数初值的低、高字节。
+; �ӳ������� 8254 ��ʱ������˳��д�������ֵ�ĵ͡����ֽڡ�
 PROGRAM_SECOND_TIMER PROC NEAR
-    ; 设置 8254：通道 0 设为方式 2，初值按低、高字节顺序写入。
+    ; ���� 8254��ͨ�� 0 ��Ϊ��ʽ 2����ֵ���͡����ֽ�˳��д�롣
     MOV DX, 0646H
     MOV AL, 34H
     OUT DX, AL
@@ -124,7 +124,7 @@ PROGRAM_SECOND_TIMER PROC NEAR
     MOV AL, AH
     OUT DX, AL
 
-    ; 读 8259 的请求寄存器，记录定时器初始化后已经挂起的请求。
+    ; �� 8259 ������Ĵ�������¼��ʱ����ʼ�����Ѿ����������
     MOV AL, 0AH
     OUT 20H, AL
     IN  AL, 20H
@@ -133,7 +133,7 @@ PROGRAM_SECOND_TIMER PROC NEAR
     RET
 PROGRAM_SECOND_TIMER ENDP
 
-; 子程序：依次刷新各位数码管，让缓冲区内容连续显示。
+; �ӳ�������ˢ�¸�λ����ܣ��û���������������ʾ��
 REFRESH_DISPLAY PROC NEAR
     XOR SI, SI
 REFRESH_NEXT:
@@ -148,7 +148,7 @@ REFRESH_NEXT:
     RET
 REFRESH_DISPLAY ENDP
 
-; 子程序：换位前先关显示，再送段码和位选，避免换位时串亮。
+; �ӳ��򣺻�λǰ�ȹ���ʾ�����Ͷ����λѡ�����⻻λʱ������
 SHOW_DIGIT PROC NEAR
     MOV DX, 0602H
     XCHG AL, AH
@@ -164,19 +164,19 @@ SHOW_DIGIT PROC NEAR
     RET
 SHOW_DIGIT ENDP
 
-; 子程序：关闭所有位选，使数码管熄屏。
+; �ӳ��򣺹ر�����λѡ��ʹ�����Ϩ����
 BLANK_DISPLAY PROC NEAR
     MOV AX, 0FF00H
     CALL SHOW_DIGIT
     RET
 BLANK_DISPLAY ENDP
 
-    ; 子程序：消耗指定的循环次数，等待信号稳定或保持输出。
+    ; �ӳ�������ָ����ѭ���������ȴ��ź��ȶ��򱣳������
 HOLD_DIGIT PROC NEAR
     PUSH CX
     MOV CX, 2400
 
-; 延时保持当前位亮起，也给按键扫描留出稳定时间。
+; ��ʱ���ֵ�ǰλ����Ҳ������ɨ�������ȶ�ʱ�䡣
 DISPLAY_DELAY:
     LOOP DISPLAY_DELAY
     POP CX
@@ -185,7 +185,7 @@ HOLD_DIGIT ENDP
 
 CODE ENDS
 
-; 数据段：保存运行状态、缓冲区和程序需要的查找表。
+; ���ݶΣ���������״̬���������ͳ�����Ҫ�Ĳ��ұ���
 DATA_SEG SEGMENT WORD PUBLIC 'DATA'
 OLD_MASK DB 0
 OLD_IRQ7_OFF DW 0
@@ -198,7 +198,7 @@ GROUP_POSITION DB 0
 SKIP_EDGE DB 0
 DATA_SEG ENDS
 
-; 堆栈段：预留 256 字节，供子程序调用或中断保存现场。
+; ��ջ�Σ�Ԥ�� 256 �ֽڣ����ӳ�����û��жϱ����ֳ���
 STACK_SEG SEGMENT PARA STACK 'STACK'
     DB 100H DUP (?)
 STACK_SEG ENDS
