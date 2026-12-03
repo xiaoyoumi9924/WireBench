@@ -87,9 +87,9 @@ var tdxBaodiData = {
       "scoreTag": "稳拿：接线分 + 8255初始化分",
       "whenToUse": "任何用到 8255 和 LED 灯的大题（交通灯/报警灯/彩灯），完全没思路时先跑它证明 8255 通了！",
       "wiring": [
-        "系统总线 XD0~XD7 → 8255 D0~D7；XA1/XA2 → A0/A1；IOW#/IOR# → WR/RD",
-        "IOY1 → 8255 CS（如改片选，仅改开头 EQU 地址）",
-        "8255 PB0~PB7 → LED D0~D7"
+        "系统总线 XD0~XD7 → 8255单元 D0~D7；XA1/XA2 → A0/A1；IOW#/IOR# → WR/RD",
+        "系统总线 IOY1 → 8255单元 CS（如改片选，仅改开头 EQU 地址）",
+        "8255单元 PB0~PB7 → 开关及LED显示单元 D0~D7"
       ],
       "demoTip": "运行后 8 颗 LED 会“高4位/低4位”交替闪烁，直接证明 8255 片选、数据总线和控制字 80H 全正确。",
       "modules": [
@@ -106,9 +106,9 @@ var tdxBaodiData = {
       "scoreTag": "稳拿：8255 读写基础分",
       "whenToUse": "题目带拨码开关 K0~K7 和 LED，但组合逻辑太复杂写不出来，先交这个证明输入输出全通！",
       "wiring": [
-        "IOY1 → 8255 CS；XD0~XD7 → D0~D7；XA1/XA2 → A0/A1；IOW#/IOR# → WR/RD",
-        "8255 PA0~PA7 → 拨码开关 K0~K7",
-        "8255 PB0~PB7 → 数据灯 D0~D7"
+        "系统总线 IOY1 → 8255单元 CS；XD0~XD7 → D0~D7；XA1/XA2 → A0/A1；IOW#/IOR# → WR/RD",
+        "8255单元 PA0~PA7 → 开关及LED显示单元 K0~K7",
+        "8255单元 PB0~PB7 → 开关及LED显示单元 D0~D7"
       ],
       "demoTip": "拨高 K0~K7 任意开关，对应 D0~D7 立刻点亮；若题目要反相，把 NOT AL 取消注释即可。",
       "modules": [
@@ -126,8 +126,8 @@ var tdxBaodiData = {
       "scoreTag": "稳拿：流水灯/彩灯/交通灯展示分",
       "whenToUse": "遇到跑马灯、方向切换流水灯、交通灯大题，中断/开关控制写不出来时，先让灯流起来拿一半以上分！",
       "wiring": [
-        "IOY1 → 8255 CS；总线正常接好",
-        "8255 PB0~PB7 → LED D0~D7"
+        "系统总线 IOY1 → 8255单元 CS；总线正常接好",
+        "8255单元 PB0~PB7 → 开关及LED显示单元 D0~D7"
       ],
       "demoTip": "运行后单灯从 D0 向 D7 依次循环流动；把 ROL BL, 1 改成 ROR BL, 1 就是右移。",
       "modules": [
@@ -146,9 +146,9 @@ var tdxBaodiData = {
       "scoreTag": "稳拿：边沿检测 + 状态计数分",
       "whenToUse": "题目要求“每拨动一次 K0 计数加 1 / 切换一次模式”，但不会写复杂状态机时直接交这个！",
       "wiring": [
-        "IOY1 → 8255 CS",
-        "8255 PA0 → 开关 K0（或 PA0~PA7 接 K0~K7）",
-        "8255 PB0~PB7 → LED D0~D7"
+        "系统总线 IOY1 → 8255单元 CS",
+        "8255单元 PA0 → 开关 K0（或 PA0~PA7 接 K0~K7）",
+        "8255单元 PB0~PB7 → 开关及LED显示单元 D0~D7"
       ],
       "demoTip": "每次把 K0 从 0 拨到 1，LED 显示的二进制计数值精准加 1（不会连加），演示效果极好。",
       "modules": [
@@ -166,9 +166,9 @@ var tdxBaodiData = {
       "scoreTag": "稳拿：数码管硬件接通保底分",
       "whenToUse": "任何数码管大题如果动态扫描总是不亮或乱码，立刻跑这个 10 行静态显示程序验硬件！",
       "wiring": [
-        "IOY0 → 8255 CS（注意图3-8-3默认用IOY0）",
-        "8255 PB0~PB7 → 数码管段码 A~Dp",
-        "8255 PA0 → 数码管位码 X1（最左位，经7407低电平有效）"
+        "系统总线 IOY0 → 8255单元 CS（注意图3-8-3默认用IOY0）",
+        "8255单元 PB0~PB7 → 数码管键盘及数码管显示单元 A~Dp",
+        "8255单元 PA0 → 数码管键盘及数码管显示单元 X1（最左位，经7407低电平有效）"
       ],
       "demoTip": "运行后最左位 X1 稳定点亮数字 \"8\"（全亮可查有没有坏段），证明段码和位码没接反。",
       "modules": [
@@ -185,9 +185,9 @@ var tdxBaodiData = {
       "scoreTag": "稳拿：数码管动态扫描核心分",
       "whenToUse": "秒表、电子钟、密码锁、电压表、计算器只要用到 6 位数码管，核心功能写不出时先亮出 6 位数字稳拿显示分！",
       "wiring": [
-        "IOY0 → 8255 CS",
-        "8255 PB0~PB7 → 数码管段码 A~Dp",
-        "8255 PA0~PA5 → 数码管位码 X1~X6（X1在最左）"
+        "系统总线 IOY0 → 8255单元 CS",
+        "8255单元 PB0~PB7 → 数码管键盘及数码管显示单元 A~Dp",
+        "8255单元 PA0~PA5 → 数码管键盘及数码管显示单元 X1~X6（X1在最左）"
       ],
       "demoTip": "改 DISP_BUF 的 6 个字节就能显示任意学号或题目指定的初始字符，带消隐绝无重影。",
       "modules": [
@@ -204,9 +204,9 @@ var tdxBaodiData = {
       "scoreTag": "稳拿：电压表/报警格式显示分",
       "whenToUse": "遇到数字电压表、超压报警（显示 HI / LO / E / 小数点），AD 调不通时先交这个证明显示格式做出来了！",
       "wiring": [
-        "IOY0 → 8255 CS",
-        "8255 PB0~PB7 → 段码 A~Dp（特别注意 PB7 接 Dp 小数点）",
-        "8255 PA0~PA5 → 位码 X1~X6"
+        "系统总线 IOY0 → 8255单元 CS",
+        "8255单元 PB0~PB7 → 键盘及数码管显示单元 A~Dp（特别注意 PB7 接 Dp 小数点）",
+        "8255单元 PA0~PA5 → 键盘及数码管显示单元 X1~X6"
       ],
       "demoTip": "段码 OR 80H 即可点亮小数点！默认显示 \"3.25 HI\"，可一键改字符段码。",
       "modules": [
@@ -224,7 +224,7 @@ var tdxBaodiData = {
       "whenToUse": "电子钟、秒表、倒计时题如果 8254 或 8259 怎么都调不通，立刻换这个纯 8255 计数版，数字照样每秒跳动！",
       "wiring": [
         "只需接 8255 (IOY0) + 数码管，完全不用接 8254 和 8259！",
-        "8255 PB0~PB7 → 段码 A~Dp；PA0~PA1 → 位码 X1~X2"
+        "8255单元 PB0~PB7 → 键盘及数码管显示单元 A~Dp；PA0~PA1 → 键盘及数码管显示单元 X1~X2"
       ],
       "demoTip": "X1~X2 稳定从 00 数到 99 循环；改 INC CNT 为 DEC CNT 就能秒变倒计时！",
       "modules": [
@@ -243,10 +243,10 @@ var tdxBaodiData = {
       "scoreTag": "稳拿：键盘扫描 + 键值译码分",
       "whenToUse": "密码锁、简易计算器、电子琴、定时设定等带键盘的大题，业务逻辑写不出时先交这个证明键盘能精准识别 0~F！",
       "wiring": [
-        "IOY0 → 8255 CS",
-        "8255 PB0~PB7 → 数码管段码 A~Dp",
-        "8255 PA0~PA3 → 键盘列线 X1~X4（同时接数码管位码 X1~X4）",
-        "8255 PC0~PC3 → 键盘行线 Y1~Y4"
+        "系统总线 IOY0 → 8255单元 CS",
+        "8255单元 PB0~PB7 → 数码管键盘及数码管显示单元 A~Dp",
+        "8255单元 PA0~PA3 → 键盘列线 X1~X4（同时接数码管键盘及数码管显示单元 X1~X4）",
+        "8255单元 PC0~PC3 → 键盘行线 Y1~Y4"
       ],
       "demoTip": "控制字必须是 81H！按下 4×4 键盘任意键，最左位 X1 立刻稳定显示 0~F。",
       "modules": [
@@ -265,9 +265,9 @@ var tdxBaodiData = {
       "scoreTag": "稳拿：多位数录入交互分",
       "whenToUse": "密码锁、计算器、定时初值设定题的前半段都是“键盘连续输入多位数显示在数码管上”，跑通它直接拿一大半交互分！",
       "wiring": [
-        "IOY0 → 8255 CS；PB0~PB7 → 段码 A~Dp",
-        "PA0~PA5 → 位码 X1~X6（PA0~PA3 兼键盘列 X1~X4）",
-        "PC0~PC3 → 键盘行 Y1~Y4"
+        "系统总线 IOY0 → 8255单元 CS；PB0~PB7 → 键盘及数码管显示单元 A~Dp",
+        "PA0~PA5 → 键盘及数码管显示单元 X1~X6（PA0~PA3 兼键盘列 X1~X4）",
+        "PC0~PC3 → 键盘及数码管显示单元 Y1~Y4"
       ],
       "demoTip": "依次按 0~E 数字会从右向左滚入 6 位数码管；按 F 键一键清空；松手时屏幕不闪烁。",
       "modules": [
@@ -286,7 +286,7 @@ var tdxBaodiData = {
       "scoreTag": "稳拿：8259 向量表/屏蔽字/EOI 分",
       "whenToUse": "任何用到 8259 中断的大题，先花 1 分钟跑通它！只接 1 根线就能证明你懂中断向量、屏蔽字和 EOI。",
       "wiring": [
-        "单脉冲单元 KK1+ → 系统总线 MIR7（只需这一根线！）"
+        "单次脉冲单元 KK1+ → 系统总线 MIR7（只需这一根线！）"
       ],
       "demoTip": "每按一次 KK1+，屏幕上就会多打印一个字符 \"7\"，按 10 次不卡死说明 EOI 和 IRET 全对。",
       "modules": [
@@ -304,8 +304,8 @@ var tdxBaodiData = {
       "scoreTag": "稳拿：8259 + 8255 联动基础分",
       "whenToUse": "带中断计数、按键切灯、脉冲记录的综合题，复杂功能写不出时直接交这个！",
       "wiring": [
-        "KK1+ → MIR7",
-        "IOY1 → 8255 CS；8255 PB0~PB7 → LED D0~D7"
+        "单次脉冲单元 KK1+ → 系统总线 MIR7",
+        "系统总线 IOY1 → 8255单元 CS；8255单元 PB0~PB7 → 开关及LED显示单元 D0~D7"
       ],
       "demoTip": "每按一次 KK1+，8 颗 LED 以二进制加 1 亮起，现象极其明显。",
       "modules": [
@@ -324,9 +324,9 @@ var tdxBaodiData = {
       "scoreTag": "稳拿：双路 8259 中断嵌套/区分分",
       "whenToUse": "遇到同时用 MIR6 和 MIR7 的大题（如一路启停、一路清零/换方向），先跑通它稳拿双中断配置分！",
       "wiring": [
-        "KK1+ → MIR7（中断号 0FH）",
-        "KK2+ → MIR6（中断号 0EH）",
-        "IOY1 → 8255 CS；8255 PB0~PB7 → LED D0~D7"
+        "单次脉冲单元 KK1+ → 系统总线 MIR7（中断号 0FH）",
+        "单次脉冲单元 KK2+ → 系统总线 MIR6（中断号 0EH）",
+        "系统总线 IOY1 → 8255单元 CS；8255单元 PB0~PB7 → 开关及LED显示单元 D0~D7"
       ],
       "demoTip": "按 KK1+ 翻转低 4 位灯，按 KK2+ 翻转高 4 位灯，互不干扰。屏蔽字 AND AL, 3FH 是双中断关键！",
       "modules": [
@@ -345,9 +345,9 @@ var tdxBaodiData = {
       "scoreTag": "稳拿：8254 + 8259 精确定时分（零级联坑）",
       "whenToUse": "凡是要求 1 秒/0.5 秒定时中断的大题，怕两级级联接错 GATE1？直接用 18.432kHz 单级方式 2，少接 3 根线一次必通！",
       "wiring": [
-        "IOY0 → 8254 CS；IOY1 → 8255 CS",
-        "时钟源 18.432K → 8254 CLK0（GATE0 板内已上拉，无需手接！）",
-        "8254 OUT0 → MIR7；8255 PB0~PB7 → LED D0~D7"
+        "系统总线 IOY0 → 8254单元 CS；系统总线 IOY1 → 8255单元 CS",
+        "时钟源 18.432K → 8254单元 CLK0（GATE0 板内已上拉，无需手接！）",
+        "8254单元 OUT0 → 系统总线 MIR7；8255单元 PB0~PB7 → 开关及LED显示单元 D0~D7"
       ],
       "demoTip": "运行后 8 颗 LED 精准每 1 秒亮灭翻转一次；改 18432 为 9216 就是 0.5 秒，改 36864 就是 2 秒！",
       "modules": [
@@ -366,9 +366,9 @@ var tdxBaodiData = {
       "scoreTag": "稳拿：讲义标准两级级联定时分",
       "whenToUse": "如果题目明确规定必须用 1MHz 时钟做两级级联定时，用这个最简版验证级联和 GATE1 接线！",
       "wiring": [
-        "IOY0 → 8254 CS；IOY1 → 8255 CS",
+        "系统总线 IOY0 → 8254单元 CS；系统总线 IOY1 → 8255单元 CS",
         "CLK(1MHz) → CLK0；OUT0 → CLK1；GATE1 → +5V（必接！）",
-        "OUT1 → MIR7；8255 PB0~PB7 → LED D0~D7"
+        "OUT1 → 系统总线 MIR7；8255单元 PB0~PB7 → 开关及LED显示单元 D0~D7"
       ],
       "demoTip": "如果灯不闪，99% 是忘了把 GATE1 接到 +5V！改第二级初值 1000 为 500 就是 0.5 秒。",
       "modules": [
@@ -388,8 +388,8 @@ var tdxBaodiData = {
       "scoreTag": "稳拿：8254 方式 3 分频/发声分",
       "whenToUse": "遇到电子琴、超压蜂鸣报警、倒计时结束响铃题，键盘或阈值联动写不出时，先让喇叭/示波器出 440Hz 标准音！",
       "wiring": [
-        "IOY0 → 8254 CS；CLK(1MHz) → 8254 CLK0",
-        "8254 OUT0 → 蜂鸣器/扬声器输入（或接 IOY3 示波器 IN0 看方波）"
+        "系统总线 IOY0 → 8254单元 CS；CLK(1MHz) → 8254单元 CLK0",
+        "8254单元 OUT0 → 蜂鸣器/扬声器输入（或接 IOY3 示波器 IN0 看方波）"
       ],
       "demoTip": "1MHz 常用音阶初值：Do=3817, Re=3401, Mi=3030, Fa=2865, So=2551, La=2273, Si=2024。",
       "modules": [
@@ -407,9 +407,9 @@ var tdxBaodiData = {
       "scoreTag": "稳拿：A/D 采样 + 可视化基础分",
       "whenToUse": "数字电压表、温控/超压报警题，如果数码管小数点换算太难写不出来，立刻用 LED 直观显示采样值拿一半以上分！",
       "wiring": [
-        "IOY0 → ADC0809 CS；CLK(1MHz) → ADC CLK；A/B/C 接 GND（选通道 IN0）",
-        "电位器 ADJ → ADC IN0",
-        "IOY1 → 8255 CS；8255 PB0~PB7 → LED D0~D7"
+        "系统总线 IOY0 → A/D转换单元 CS；系统总线 CLK → A/D转换单元 CLK；A/B/C 接 GND（选通道 IN0）",
+        "电位器 ADJ → A/D转换单元 IN0",
+        "系统总线 IOY1 → 8255单元 CS；8255单元 PB0~PB7 → 开关及LED显示单元 D0~D7"
       ],
       "demoTip": "拧动实验箱 0~5V 电位器，8 颗 LED 会随电压从全灭(00H)线性变化到全亮(FFH)，老师一眼认可！",
       "modules": [
@@ -428,7 +428,7 @@ var tdxBaodiData = {
       "scoreTag": "稳拿：极简 A/D 采样验收分",
       "whenToUse": "连 8255 都不想接？只要接好 ADC0809，直接把电压原码 00~FF 打印在电脑屏幕上给老师看！",
       "wiring": [
-        "IOY0 → ADC0809 CS；CLK(1MHz) → ADC CLK",
+        "系统总线 IOY0 → A/D转换单元 CS；系统总线 CLK → A/D转换单元 CLK",
         "A/B/C → GND（选 IN0）；电位器 ADJ → IN0"
       ],
       "demoTip": "运行后屏幕每隔半秒打印一次当前 2 位十六进制值（如 00 4D 80 CC FF），拧电位器数值立刻变化。",
@@ -446,9 +446,9 @@ var tdxBaodiData = {
       "scoreTag": "稳拿：D/A 波形发生器保底分",
       "whenToUse": "任何波形发生器大题（键盘切波形/调频率/调幅值）写不出来时，先在示波器上拉出漂亮锯齿波稳拿基础分！",
       "wiring": [
-        "IOY0 → DAC CS（如与8255冲突改 IOY2，同步改代码 EQU）",
-        "DAC OUT → 辅助 A/D IN0；辅助 A/D CS → IOY3（示波器专用固定！）",
-        "辅助 A/D A/B/C → GND，CLK → CLK(1MHz)"
+        "系统总线 IOY0 → D/A转换单元 CS（如与8255冲突改 IOY2，同步改代码 EQU）",
+        "D/A转换单元 OUT → A/D转换单元 IN0；A/D转换单元 CS → IOY3（示波器专用固定！）",
+        "A/D转换单元 A/B/C → GND，CLK 接系统总线 CLK"
       ],
       "demoTip": "运行后在 TDX-PTE 打开“虚拟仪器 → 示波器”，点击运行即可看到连续锯齿波！",
       "modules": [
@@ -465,8 +465,8 @@ var tdxBaodiData = {
       "scoreTag": "稳拿：方波/占空比变形基础分",
       "whenToUse": "题目考“25% 占空比方波”或“键盘切换方波/三角波”，先交这个调好高/低电平比例的独立方波！",
       "wiring": [
-        "IOY0 → DAC CS；DAC OUT → 辅助 A/D IN0",
-        "辅助 A/D：CS → IOY3，A/B/C → GND，CLK → CLK(1MHz)"
+        "系统总线 IOY0 → D/A转换单元 CS；D/A转换单元 OUT → A/D转换单元 IN0",
+        "A/D转换单元：CS → IOY3，A/B/C → GND，CLK 接系统总线 CLK"
       ],
       "demoTip": "示波器上应看到高低两个平台。调整 H1、L1 上方各自的 MOV CX 初值可改变两段时长。",
       "modules": [
@@ -483,8 +483,8 @@ var tdxBaodiData = {
       "scoreTag": "稳拿：高频考点“查 EOC 替代延时”分",
       "whenToUse": "模拟题和考场极爱考“不用固定延时，用 8255 PC0 查询 ADC 的 EOC 引脚”，背不住就直接抄这套！",
       "wiring": [
-        "IOY0 → ADC0809 CS；ADJ → IN0；A/B/C → GND；CLK → 1MHz",
-        "IOY1 → 8255 CS；ADC EOC → 8255 PC0；8255 PB0~PB7 → LED D0~D7"
+        "系统总线 IOY0 → A/D转换单元 CS；ADJ → IN0；A/B/C → GND；CLK 接系统总线 CLK",
+        "系统总线 IOY1 → 8255单元 CS；A/D转换单元 EOC → 8255单元 PC0；8255单元 PB0~PB7 → 开关及LED显示单元 D0~D7"
       ],
       "demoTip": "先等 EOC 变低，再等 EOC 变高。任一阶段超时都让 LED 显示 80H，再继续尝试采样。",
       "modules": [
@@ -502,9 +502,9 @@ var tdxBaodiData = {
       "scoreTag": "稳拿：8251 复位/方式字/波特率全套分",
       "whenToUse": "遇到串口通信、PC 联机收发题，协议或缓冲区写不出时，直接短接 TXD→RXD 跑通自发自收稳拿大半分数！",
       "wiring": [
-        "IOY0 → 8251 CS；XA1 → 8251 C/D(A0)；1.8432M → 8251 CLK",
-        "IOY1 → 8254 CS（CH2 时钟与输出板内已连 8251）",
-        "8251 TXD → 8251 RXD（自环短接一根线！）"
+        "系统总线 IOY0 → 8251单元 CS；XA1 → 8251 C/D(A0)；1.8432M → 8251单元 CLK",
+        "系统总线 IOY1 → 8254单元 CS（CH2 时钟与输出板内已连 8251）",
+        "8251单元 TXD → 8251单元 RXD（自环短接一根线！）"
       ],
       "demoTip": "程序以 9600 bps 回环收发，屏幕应回显 8 个 A 并结束。若改 4800 bps，将初值 12 改为 24。",
       "modules": [

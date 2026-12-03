@@ -32,8 +32,8 @@ SCRIPT_ORDER = [
     "reference-data.js",
     "diagnostic-data.js",
     "practice-data.js",
-    "preview.js",
     "library-wiring.js",
+    "preview.js",
     "recognition.js",
     "library-content.js",
     "library-combination-questions.js",
@@ -285,13 +285,17 @@ const vm = require('vm');
 const ctx = { document: { getElementById: () => null } };
 ctx.window = ctx;
 vm.createContext(ctx);
-for (const name of ['exam-engine.js', 'asm-sources.js', 'reference-data.js', 'recognition.js']) {
+for (const name of ['exam-engine.js', 'asm-sources.js', 'reference-data.js', 'library-wiring.js', 'recognition.js']) {
   vm.runInContext(fs.readFileSync(path.join(process.argv[1], name), 'utf8'), ctx);
 }
 const reference = ctx.tdxReferenceFiles;
-const combos = Object.keys(ctx.tdxAsmSources).filter(id => /^C/.test(id)).map(id => ({
-  id, title: reference.sourceNotes[id], ...ctx.tdxTemplateWiring(id)
-}));
+const combos = Object.keys(ctx.tdxAsmSources).filter(id => /^C/.test(id)).map(id => {
+  const plan = ctx.tdxTemplateWiring(id);
+  return {
+    id, title: reference.sourceNotes[id], ...plan,
+    connections: plan.wires.map(row => ctx.tdxLibraryWiring.describe(row, '  →  '))
+  };
+});
 console.log(JSON.stringify({ guide: reference.guides['04'], pairs: reference.comboPairs, combos }));
 """
     result = subprocess.run(
@@ -314,8 +318,8 @@ console.log(JSON.stringify({ guide: reference.guides['04'], pairs: reference.com
         if combo["controlWord"]:
             lines.append(f'  8255 方式控制字  {combo["controlWord"]}')
         lines.append(f'  外接跳线共 {len(combo["wires"])} 根')
-        for index, (origin, target, from_pin, to_pin) in enumerate(combo["wires"], start=1):
-            lines.append(f"    {index:02}. {origin} {from_pin}  →  {target} {to_pin}")
+        for index, connection in enumerate(combo["connections"], start=1):
+            lines.append(f"    {index:02}. {connection}")
         lines.extend(f"  {note}" for note in combo["notes"])
         lines.append(f'  验收  {combo["check"]}')
     guide_path = os.path.join(SRC_DIR, "assets", "guides", data["guide"]["file"])

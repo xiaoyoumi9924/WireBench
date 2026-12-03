@@ -1766,7 +1766,7 @@
     }
     if (usesAdcIn7(wires)) notes.push(adcIn7Note);
     if (wires.some(function (row) { return row[1] === '辅助 ADC'; })) {
-      notes.push('辅助 ADC 的所有接线仅在使用实验软件的示波器时需要。若使用独立示波器，按仪器要求接测量信号和实验箱 GND。');
+      notes.push('示波器辅助电路使用 A/D转换单元，CS 接系统总线 IOY3。若使用独立示波器，按仪器要求接测量信号和实验箱 GND。');
     }
     if (info && info.chipMap.ADC0809 && info.chipMap.TLC7528) {
       notes.push('ADC 的 IN0 已接 ADJ。观察 DAC OUT 使用独立仪器。');
@@ -2922,11 +2922,11 @@
     var dacSlot = chipSlot(text, 'tlc7528|dac|数模', null);
     var pitSlot = chipSlot(text, '8254|定时|计数器', null);
     if (dacSlot !== null) {
-      if (dacSlot < 0 || dacSlot > 2 || dacSlot % 1 !== 0) spec.error = 'TLC7528 片选须为 IOY0–IOY2（IOY3 保留给辅助 ADC）。';
+      if (dacSlot < 0 || dacSlot > 2 || dacSlot % 1 !== 0) spec.error = 'TLC7528 片选须为 IOY0–IOY2（IOY3 留给示波器辅助电路的 A/D转换单元）。';
       else spec.slots.TLC7528 = dacSlot;
     }
     if (pitSlot !== null) {
-      if (pitSlot < 0 || pitSlot > 2 || pitSlot % 1 !== 0) spec.error = '8254 片选须为 IOY0–IOY2（IOY3 保留给辅助 ADC）。';
+      if (pitSlot < 0 || pitSlot > 2 || pitSlot % 1 !== 0) spec.error = '8254 片选须为 IOY0–IOY2（IOY3 留给示波器辅助电路的 A/D转换单元）。';
       else spec.slots['8254'] = pitSlot;
     }
     if (typeof spec.slots.TLC7528 === 'number' && spec.slots.TLC7528 === spec.slots['8254']) {
@@ -2983,7 +2983,7 @@
     };
     var pitSlot = chipSlot(text, '8254|定时|计数器', null);
     if (pitSlot !== null) {
-      if (pitSlot < 0 || pitSlot > 2 || pitSlot % 1 !== 0) spec.error = '8254 片选须为 IOY0–IOY2（IOY3 保留给辅助 ADC）。';
+      if (pitSlot < 0 || pitSlot > 2 || pitSlot % 1 !== 0) spec.error = '8254 片选须为 IOY0–IOY2（IOY3 留给示波器辅助电路的 A/D转换单元）。';
       else spec.slots['8254'] = pitSlot;
     }
     spec.gaps = synthesisGaps(spec, seg.coreText || seg.matchText);
@@ -6122,7 +6122,7 @@
     if (!rewritten.ok) return rewritten;
     var usesAuxAdc = result.baseWires.some(function (row) { return row[1] === '辅助 ADC' && row[3] === 'CS' && row[2] === 'IOY3'; });
     if (usesAuxAdc && Object.keys(rewritten.slots).some(function (key) { return rewritten.slots[key] === 3; })) {
-      return { ok: false, error: '辅助 ADC 已占用 IOY3，请为其他芯片选择不同的片选。' };
+      return { ok: false, error: '示波器辅助电路的 A/D转换单元已占用 IOY3，请为其他芯片选择不同的片选。' };
     }
     return rewritten;
   }
@@ -7746,20 +7746,18 @@
     return JSON.stringify(row);
   }
 
-  function moduleShort(name) {
-    return name.replace('8255 并行接口', '8255 并口').replace('系统主 8259', '系统总线 MIR 区');
-  }
-
   function groupLabel(row) {
+    var names = window.tdxLibraryWiring.displayRow(row);
     if (row[0] === '系统总线' || /^(?:IOY[0-3]|MY0)$/.test(row[2])) {
-      return (/^825[145]/.test(row[1]) ? row[1].split(' ')[0] : row[1]) + ' 系统总线';
+      return names[1] + ' · 系统总线' + (row[1] === '辅助 ADC' ? '（示波器辅助电路）' : '');
     }
-    if (row[1] === '8254 定时器' && /^CLK/.test(row[3])) return '8254 时钟输入';
-    if (row[0] === '8254 定时器' && /^MIR/.test(row[3])) return '8254 中断输出';
-    if (row[1] === '8254 定时器' && /^GATE/.test(row[3])) return '8254 门控输入';
-    if (row[1] === 'LED 灯组') return '8255 LED 输出';
-    if (row[0] === '拨码开关') return '8255 开关输入';
-    return row[0] + ' → ' + row[1];
+    if (row[1] === '8254 定时器' && /^CLK/.test(row[3])) return '8254单元 · 时钟输入';
+    if (row[0] === '8254 定时器' && /^MIR/.test(row[3])) return '8254单元 · 中断输出';
+    if (row[1] === '8254 定时器' && /^GATE/.test(row[3])) return '8254单元 · 门控输入';
+    if (row[1] === 'LED 灯组') return names[1] + ' · LED 输出';
+    if (row[0] === '拨码开关') return names[0] + ' · 开关输入';
+    return (names[0] || names[2]) + ' → ' + (names[1] || names[3]) +
+      (row[1] === '辅助 ADC' ? '（示波器辅助电路）' : '');
   }
 
   function wiringGroups(result) {
@@ -7774,7 +7772,8 @@
       byLabel[label].entries.push({ row: row, number: i + 1 });
     });
     if (isTimerLed(result)) {
-      var order = ['8254 系统总线', '8254 时钟输入', '8254 中断输出', '8255 系统总线', '8255 LED 输出'];
+      var order = ['8254单元 · 系统总线', '8254单元 · 时钟输入', '8254单元 · 中断输出',
+        '8255单元 · 系统总线', '开关及LED显示单元 · LED 输出'];
       groups.sort(function (a, b) { return order.indexOf(a.label) - order.indexOf(b.label); });
     }
     var number = 0;
@@ -7870,16 +7869,16 @@
   }
 
   function wireTable(result, group, scroll) {
+    var wiring = window.tdxLibraryWiring;
     var table = node('table', '', 'rec-wire-table');
     table.setAttribute('aria-label', group.label);
     var head = document.createElement('thead');
     var trHead = document.createElement('tr');
-    var first = group.entries[0].row;
-    function sourceModule(row) { return row[0] === '系统片选' && first[0] === '系统总线' ? '系统总线' : row[0]; }
-    var sharedFrom = group.entries.every(function (entry) { return sourceModule(entry.row) === first[0]; });
-    var sharedTo = group.entries.every(function (entry) { return entry.row[1] === first[1]; });
-    var fromHeading = sharedFrom ? '起点（' + moduleShort(first[0]) + '）' : '起点';
-    var toHeading = sharedTo ? '终点（' + moduleShort(first[1]).split(' ')[0] + '）' : '终点';
+    var first = wiring.displayRow(group.entries[0].row);
+    var sharedFrom = first[0] && group.entries.every(function (entry) { return wiring.displayRow(entry.row)[0] === first[0]; });
+    var sharedTo = first[1] && group.entries.every(function (entry) { return wiring.displayRow(entry.row)[1] === first[1]; });
+    var fromHeading = sharedFrom ? '起点（' + first[0] + '）' : '起点';
+    var toHeading = sharedTo ? '终点（' + first[1] + '）' : '终点';
     ['核对', '序号', fromHeading, '', toHeading].forEach(function (title, i) {
       var th = node('th', title);
       th.scope = 'col';
@@ -7893,6 +7892,7 @@
     var tbody = document.createElement('tbody');
     group.entries.forEach(function (entry) {
       var row = entry.row;
+      var names = wiring.displayRow(row);
       var key = wireKey(row);
       var tr = document.createElement('tr');
       tr.setAttribute('data-wire-key', key);
@@ -7900,7 +7900,7 @@
       var checkbox = node('input');
       checkbox.type = 'checkbox';
       checkbox.checked = Boolean(checkedWires[key]);
-      var label = row[0] + ' ' + row[2] + ' 接 ' + row[1] + ' ' + row[3];
+      var label = wiring.describe(row, ' 接 ');
       checkbox.setAttribute('aria-label', '核对 ' + label);
       checkbox.onclick = function (event) { event.stopPropagation(); };
       checkbox.onchange = function () {
@@ -7913,7 +7913,7 @@
       tr.appendChild(checkCell);
       tr.appendChild(node('td', String(entry.number)));
       var fromCell = node('td');
-      var selectWire = node('button', (sharedFrom ? '' : row[0] + ' ') + row[2], 'rec-select-wire');
+      var selectWire = node('button', (sharedFrom || !names[0] ? '' : names[0] + ' ') + names[2], 'rec-select-wire');
       selectWire.type = 'button';
       selectWire.setAttribute('aria-label', '查看连接 ' + entry.number + '：' + label);
       fromCell.appendChild(selectWire);
@@ -7922,7 +7922,7 @@
       arrow.setAttribute('aria-hidden', 'true');
       arrow.appendChild(svgIcon('i-arrow'));
       tr.appendChild(arrow);
-      tr.appendChild(node('td', (sharedTo ? '' : row[1] + ' ') + row[3]));
+      tr.appendChild(node('td', (sharedTo || !names[1] ? '' : names[1] + ' ') + names[3]));
       tr.onclick = function () { selectWiringRow(result, row); };
       tbody.appendChild(tr);
     });
@@ -8194,9 +8194,10 @@
       result.recipe[6].filter(function (row) {
         return !/^(?:系统片选|系统总线|电平端|通道选择)$/.test(row[0]);
       }).slice(0, 4).forEach(function (row) {
+        var names = window.tdxLibraryWiring.displayRow(row);
         var item = node('li');
-        item.appendChild(node('strong', moduleShort(row[1])));
-        item.appendChild(node('span', row[2] + ' → ' + row[3]));
+        item.appendChild(node('strong', names[1]));
+        item.appendChild(node('span', names[2] + ' → ' + names[3]));
         signals.appendChild(item);
       });
     }

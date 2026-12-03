@@ -503,7 +503,7 @@
       targetSlot = plannedSlots[chip.key];
       newSlots[chip.key] = targetSlot;
       if (targetSlot === 3 && info.usesScope && chip.key !== 'ADC0809') {
-        warnings.push(chip.label + ' 使用了 IOY3，注意软件示波器的辅助 ADC 默认占用 IOY3。');
+        warnings.push(chip.label + ' 使用了 IOY3，注意示波器辅助电路的 A/D转换单元默认占用 IOY3。');
       }
       if (targetSlot !== chip.slot) {
         for (j = 0; j < chip.equs.length; j += 1) {
@@ -7592,7 +7592,7 @@
         scope: '8254（IOY' + pdPitSlot + '，18.432 kHz → CLK0，OUT0 → ' + pdMir + '）每 ' + pdSec + ' 秒中断自动切换 TLC7528（IOY' + pdDacSlot + '）波形：' + pdNames + '。',
         check: '观察示波器是否每 ' + pdSec + ' 秒依次切换「' + pdNames + '」并循环往复；按 Esc 停止并恢复现场。',
         changes: [
-          '硬件综合：TLC7528（IOY' + pdDacSlot + '）+ 8254（IOY' + pdPitSlot + '，18.432 kHz → CLK0，OUT0 → ' + pdMir + '）+ 辅助 ADC（IOY3）',
+          '硬件综合：TLC7528（IOY' + pdDacSlot + '）+ 8254（IOY' + pdPitSlot + '，18.432 kHz → CLK0，OUT0 → ' + pdMir + '）+ A/D转换单元（示波器辅助电路，IOY3）',
           '现象级代码合成：每 ' + pdSec + ' 秒定时切换 ' + pdNames
         ],
         highlights: ['MOV AX, ' + pdReload, 'WAVE_ROUTINES DW ' + pdPtrs.join(', '), 'MOV AL, ' + pdEoi]
@@ -7637,7 +7637,7 @@
       ];
       var ipAsm = [
         '; SYN_IRQPIT  单脉冲中断切换 8254 方波周期（' + ipLabelList + (ipSaturate ? '，末档保持' : '，循环切换') + '），Esc 退出。',
-        '; 接线提醒：18.432 kHz 接 CLK0，' + ipKey + '+ 接 ' + ipMir + '；OUT0 只接示波器/辅助 ADC IN0，切勿把 OUT0 回接 ' + ipMir + '。',
+        '; 接线提醒：18.432 kHz 接 CLK0，' + ipKey + '+ 接 ' + ipMir + '；OUT0 只接 A/D转换单元 IN0（示波器辅助电路），切勿把 OUT0 回接 ' + ipMir + '。',
         '',
         'PIT_CH0     EQU ' + formatAsmHex(ipBase, 4),
         'PIT_CTL     EQU ' + formatAsmHex(ipBase + 6, 4),
@@ -7771,7 +7771,7 @@
         scope: '8254（IOY' + ipSlot + '，18.432 kHz → CLK0，方式 3 控制字 36H）输出方波，' + ipKey + '+ → ' + ipMir + ' 依次切换周期：' + ipLabelList + (ipSaturate ? '（到末档保持）' : '（循环切换）') + '。',
         check: 'OUT0 接实体示波器 CH1 或软件示波器 ADC IN0（切勿回接 ' + ipMir + '）；依次按 ' + ipKey + ' 实测相邻同向边沿周期：' + ipLabelList + '。',
         changes: [
-          '硬件综合：8254（IOY' + ipSlot + '，18.432 kHz → CLK0，OUT0 → 示波器/辅助 ADC IN0）+ ' + ipKey + '+ → ' + ipMir,
+          '硬件综合：8254（IOY' + ipSlot + '，18.432 kHz → CLK0，OUT0 → A/D转换单元 IN0（示波器辅助电路））+ ' + ipKey + '+ → ' + ipMir,
           '现象级代码合成：方式 3 查表重装初值 ' + ipHexList + '（' + ipLabelList + '）'
         ],
         highlights: ['MOV AL, 36H', 'DIVISORS DW ' + ipHexList, 'MOV AL, ' + ipEoi]

@@ -711,8 +711,7 @@ test('All 45 experiment pairs link to complete combination wiring sheets in the 
     const section = sections.find(block => block.startsWith(id + '.ASM]'));
     assert(section, id);
     const exported = Array.from(section.matchAll(/^    \d+\. (.+)$/gm), match => match[1]);
-    const wireLabels = Array.from(wiring.wires, ([from, to, fromPin, toPin]) =>
-      from + ' ' + fromPin + '  →  ' + to + ' ' + toPin);
+    const wireLabels = Array.from(wiring.wires, row => sandbox.tdxLibraryWiring.describe(row, '  →  '));
     assert.deepStrictEqual(exported, wireLabels, id + ' offline guide wiring');
     assert(wiring.figures.length && wiring.figures.every(page => fs.existsSync(path.join(PACK, 'assets/FIG/P' + page + '.png'))), id);
     assert(wiring.wires.length > 0, id);
@@ -949,7 +948,7 @@ test('Expanded modules use existing exact ASM wiring or verified wiring referenc
   }
 });
 
-test('Grouped wiring and diagrams retain identical pin pairs for each main ASM template', () => {
+test('Wiring diagrams and checklist labels follow the handout and retain every template connection', () => {
   for (const id of Object.keys(sandbox.tdxAsmSources)) {
     const { wires } = sandbox.tdxTemplateWiring(id);
     const timerLed = id === 'E06O1' || id === 'V06LED2S';
@@ -960,11 +959,30 @@ test('Grouped wiring and diagrams retain identical pin pairs for each main ASM t
     const rendered = Array.from(html.matchAll(/data-wire="([0-9]+)"/g), match => Number(match[1]));
     const expected = groups.filter(group => !group.unresolved).flatMap(group => Array.from(group.wires, wire => wire.index));
     assert.deepStrictEqual(rendered.sort((a, b) => a - b), Array.from(expected).sort((a, b) => a - b), id);
+    assert(!/辅助 ADC|LED 灯组|数码管位选|数码管段线|系统主 8259|板载时钟|单脉冲按键/.test(html), id);
     if (timerLed) {
       assert.strictEqual(rendered.length, 36, id);
       assert.strictEqual(groups.length, 15, id);
-      assert(html.includes('IOR# ↔ 8254 RD'), id);
+      assert(html.includes('系统总线 IOR# ↔ 8254单元 RD'), id);
     }
+  }
+  const samples = {
+    E01B1: ['开关及LED显示单元 K0 ↔ 8255单元 PA0'],
+    E02B1: ['系统总线 MY0 ↔ SRAM单元 CS'],
+    E03B1: ['单次脉冲单元 KK1+ ↔ 系统总线 MIR7'],
+    E04B1: ['系统总线 CLK ↔ A/D转换单元 CLK', 'ADJ ↔ A/D转换单元 IN0'],
+    E05B1: ['D/A转换单元 OUT ↔ A/D转换单元 IN0', '系统总线 IOY3 ↔ A/D转换单元 CS', '示波器辅助电路'],
+    E06O1: ['系统总线 18.432KHz ↔ 8254单元 CLK0', '8254单元 OUT0 ↔ 系统总线 MIR7'],
+    E07B1: ['系统总线 1.8432M ↔ 8251单元 CLK', '8251单元 TXD ↔ A/D转换单元 IN0'],
+    E09B1: ['键盘及数码管显示单元 Y1 ↔ 8255单元 PC0', '8255单元 PB7 ↔ 键盘及数码管显示单元 Dp'],
+    C0609MUS: ['8254单元 OUT0 ↔ 电子发声单元 SPK']
+  };
+  for (const [id, labels] of Object.entries(samples)) {
+    const { wires } = sandbox.tdxTemplateWiring(id);
+    const timerLed = id === 'E06O1';
+    const wiring = sandbox.tdxLibraryWiring;
+    const html = wiring.diagram(wires, wiring.groups(wires, timerLed), timerLed);
+    for (const label of labels) assert(html.includes(label), id + ' ' + label);
   }
 });
 

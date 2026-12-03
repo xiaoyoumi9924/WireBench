@@ -493,7 +493,7 @@ var timerSource = tdxAsmSources.V06LED2S;
       },
       'TLC7528': {
         regs: [['DAC A 写样点口（OUT）', 0]],
-        hint: '连接 <code>XD0…XD7 → D0…D7</code>、<code>IOW# → WR</code>。若需虚拟示波器观察，待测输出接辅助 ADC 的 <code>IN0</code>（辅助 ADC 固定占 <code>IOY3</code>）。'
+        hint: '连接 <code>XD0…XD7 → D0…D7</code>、<code>IOW# → WR</code>。若需虚拟示波器观察，待测输出接 A/D转换单元的 <code>IN0</code>（A/D转换单元固定占 <code>IOY3</code>）。'
       }
     }[chip];
 
@@ -501,7 +501,7 @@ var timerSource = tdxAsmSources.V06LED2S;
       return '<div><dt>' + entry[0] + '</dt><dd>' + hex(origin + entry[1], 4) + '</dd></div>';
     }).join('');
     var ioy3Note = slot === 3 ?
-      ' 注意：软件虚拟示波器的辅助 A/D 默认占用 <code>IOY3</code>（<code>IN0</code>）；若同时开启虚拟示波器，独立业务芯片建议选 <code>IOY0–IOY2</code>。' : '';
+      ' 注意：示波器辅助电路的 A/D转换单元默认占用 <code>IOY3</code>（<code>IN0</code>）；若同时开启虚拟示波器，独立业务芯片建议选 <code>IOY0–IOY2</code>。' : '';
     setDetailLines('port-wiring-hint', [chipMeta.hint + ioy3Note]);
 
     var ppiChecked = all('#ppi-settings input:checked');
@@ -684,7 +684,7 @@ var timerSource = tdxAsmSources.V06LED2S;
     [0, 1, 2, 3].forEach(function (idx) {
       var owner = res.ioyAlloc[idx];
       slotHtml += '<div><dt>IOY' + idx + ' (' + window.tdxEngine.formatAsmHex(0x600 + idx * 0x40, 4) + ')</dt><dd>' +
-        (owner ? escapeMarkup(owner.label) : '<span class="muted">空闲</span>') + '</dd></div>';
+        (owner ? escapeMarkup(window.tdxLibraryWiring.deviceName(owner.label)) : '<span class="muted">空闲</span>') + '</dd></div>';
     });
     slotHtml += '</dl></div>';
 
@@ -723,9 +723,10 @@ var timerSource = tdxAsmSources.V06LED2S;
       put('solver-wire-progress', done + ' / ' + boxes.length + ' 项已核对');
     }
     res.wires.forEach(function (w) {
+      var names = window.tdxLibraryWiring.displayRow(w);
       var row = document.createElement('label');
-      row.innerHTML = '<span>' + escapeMarkup(w[0]) + ' <code>' + escapeMarkup(w[2]) + '</code></span><i aria-hidden="true"></i><span>' +
-        escapeMarkup(w[1]) + ' <code>' + escapeMarkup(w[3]) + '</code></span>';
+      row.innerHTML = '<span>' + escapeMarkup(names[0]) + ' <code>' + escapeMarkup(names[2]) + '</code></span><i aria-hidden="true"></i><span>' +
+        escapeMarkup(names[1]) + ' <code>' + escapeMarkup(names[3]) + '</code></span>';
       var cb = document.createElement('input');
       cb.type = 'checkbox';
       cb.onchange = updateSolverWireProgress;

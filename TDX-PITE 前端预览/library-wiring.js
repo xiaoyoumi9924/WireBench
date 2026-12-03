@@ -6,14 +6,51 @@
     return String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
 
-  var shortNames = {
-    '系统片选': '系统总线', '8254 定时器': '8254', '8255 并行接口': '8255',
-    '8251 串口': '8251', '系统主 8259': '主 8259', '拨码开关': '拨码开关',
-    '板载时钟': '板载时钟', '通道选择': '电平端'
+  // Match the blocks in handout figures 3-1-4 through 3-8-3.
+  // The wiring engine still distinguishes roles such as the IOY3 scope input.
+  var unitNames = {
+    '系统片选': '系统总线', '内存片选': '系统总线', '系统控制': '系统总线',
+    '系统时钟': '系统总线', '板载时钟': '系统总线', '系统主 8259': '系统总线',
+    '8254 定时器': '8254单元', '8255 并行接口': '8255单元', '8251 串口': '8251单元',
+    '外扩 SRAM': 'SRAM单元', 'ADC0809': 'A/D转换单元', 'ADC0809 模数转换': 'A/D转换单元',
+    '辅助 ADC': 'A/D转换单元', '软件示波器辅助 ADC': 'A/D转换单元',
+    'TLC7528': 'D/A转换单元', 'TLC7528 数模转换': 'D/A转换单元',
+    '拨码开关': '开关及LED显示单元', 'LED 灯组': '开关及LED显示单元',
+    '数码管位选': '键盘及数码管显示单元', '数码管段线': '键盘及数码管显示单元',
+    '矩阵键盘': '键盘及数码管显示单元', '单脉冲按键': '单次脉冲单元',
+    '可调电压': '', '电平端': '', '通道选择': '', '电源': '', '扬声器': '电子发声单元'
+  };
+  var clockPins = { '1 MHz': 'CLK', '1.8432 MHz': '1.8432M', '18.432 kHz': '18.432KHz' };
+  var titleLines = {
+    '开关及LED显示单元': ['开关及LED', '显示单元'],
+    '键盘及数码管显示单元': ['键盘及数码管', '显示单元']
   };
 
   function deviceName(label) {
-    return shortNames[label] || label;
+    return Object.prototype.hasOwnProperty.call(unitNames, label) ? unitNames[label] : label;
+  }
+
+  function pinName(device, pin) {
+    if (device === '系统时钟' || device === '板载时钟') return clockPins[pin] || pin;
+    if (device === '扬声器' && pin === '输入端') return 'SPK';
+    return pin;
+  }
+
+  function isScope(device) {
+    return device === '辅助 ADC' || device === '软件示波器辅助 ADC';
+  }
+
+  function displayRow(row) {
+    return [deviceName(row[0]), deviceName(row[1]), pinName(row[0], row[2]), pinName(row[1], row[3])];
+  }
+
+  function endpoint(device, pin) {
+    return device ? device + ' ' + pin : pin;
+  }
+
+  function describe(row, separator) {
+    var names = displayRow(row);
+    return endpoint(names[0], names[2]) + separator + endpoint(names[1], names[3]);
   }
 
   function pinSeries(pin) {
@@ -29,8 +66,8 @@
   }
 
   function range(items, column) {
-    var first = items[0].row[column];
-    var last = items[items.length - 1].row[column];
+    var first = displayRow(items[0].row)[column];
+    var last = displayRow(items[items.length - 1].row)[column];
     return first === last ? first : first + '–' + last;
   }
 
@@ -49,8 +86,8 @@
     });
     groups.forEach(function (group) {
       var row = group.wires[0].row;
-      group.from = deviceName(row[0]) + ' ' + range(group.wires, 2);
-      group.to = deviceName(row[1]) + ' ' + range(group.wires, 3);
+      group.from = endpoint(deviceName(row[0]), range(group.wires, 2));
+      group.to = endpoint(deviceName(row[1]), range(group.wires, 3));
       group.unresolved = group.wires.some(function (wire) { return /…|\.\.\.|–/.test(wire.row[2] + wire.row[3]); });
     });
     return groups;
@@ -62,18 +99,22 @@
   }
 
   function box(x, y, width, height, title, subtitle) {
+    if (!title) return '';
+    var lines = titleLines[title] || [title];
     return '<rect x="' + x + '" y="' + y + '" width="' + width + '" height="' + height +
       '" rx="9" class="lib-schematic-node"/>' +
-      label(x + width / 2, y + 23, title, 'lib-schematic-title', 'middle') +
-      (subtitle ? label(x + width / 2, y + 41, subtitle, 'lib-schematic-subtitle', 'middle') : '');
+      lines.map(function (line, i) {
+        return label(x + width / 2, y + 23 + i * 17, line, 'lib-schematic-title', 'middle');
+      }).join('') +
+      (subtitle ? label(x + width / 2, y + 23 + lines.length * 17, subtitle, 'lib-schematic-subtitle', 'middle') : '');
   }
 
   function wireLine(wire, points, from, to) {
-    var row = wire.row;
+    var row = displayRow(wire.row);
     var last = points[points.length - 1];
     var path = 'M' + points.map(function (point) { return point.join(','); }).join('L');
     return '<g class="lib-schematic-wire" data-wire="' + wire.index + '"><title>' +
-      xml(deviceName(row[0]) + ' ' + row[2] + ' ↔ ' + deviceName(row[1]) + ' ' + row[3]) + '</title>' +
+      xml(describe(wire.row, ' ↔ ')) + '</title>' +
       '<path d="' + path + '"/>' +
       '<circle cx="' + points[0][0] + '" cy="' + points[0][1] + '" r="2.5"/>' +
       '<circle cx="' + last[0] + '" cy="' + last[1] + '" r="2.5"/>' +
@@ -88,11 +129,11 @@
 
   function timerDiagram(rows) {
     var content = box(15, 96, 112, 350, '系统总线') +
-      box(258, 15, 151, 208, '8254', '定时／计数器') +
-      box(258, 238, 151, 208, '8255', '并行接口') +
-      box(510, 52, 130, 74, '8259', '主中断控制器') +
-      box(510, 247, 130, 191, 'LED 灯组') +
-      box(15, 16, 123, 58, '板载时钟');
+      box(258, 15, 151, 208, deviceName('8254 定时器')) +
+      box(258, 238, 151, 208, deviceName('8255 并行接口')) +
+      box(510, 52, 130, 74, deviceName('系统主 8259'), '主8259') +
+      box(510, 247, 130, 191, deviceName('LED 灯组')) +
+      box(15, 16, 123, 58, deviceName('板载时钟'));
     var pitPins = 0;
     var ppiPins = 0;
     var lampPins = 0;
@@ -107,7 +148,7 @@
         content += wireLine(wire, [[127, sourceY], [laneX, sourceY], [laneX, targetY], [258, targetY]],
           [118, sourceY + 4, 'end'], [267, targetY + 4]);
       } else if (row[1] === 'LED 灯组') {
-        var ledY = 290 + lampPins++ * 18;
+        var ledY = 305 + lampPins++ * 18;
         content += wireLine(wire, [[409, ledY], [510, ledY]], [400, ledY + 4, 'end'], [520, ledY + 4]);
       } else if (row[3] === 'CLK0') {
         content += wireLine(wire, [[138, 49], [258, 49]], [129, 58, 'end'], [267, 51]);
@@ -126,26 +167,34 @@
         if (group.unresolved) return;
         var from = deviceName(wire.row[0]);
         var to = deviceName(wire.row[1]);
+        var fromScope = isScope(wire.row[0]);
+        var toScope = isScope(wire.row[1]);
         var last = panels[panels.length - 1];
-        if (!last || last.from !== from || last.to !== to) {
-          last = { from: from, to: to, wires: [] };
+        if (!last || last.from !== from || last.to !== to || last.fromScope !== fromScope || last.toScope !== toScope) {
+          last = { from: from, to: to, fromScope: fromScope, toScope: toScope, wires: [] };
           panels.push(last);
         }
         last.wires.push(wire);
       });
     });
     return panels.map(function (panel) {
-      var height = 52 + panel.wires.length * 17;
-      var content = box(5, 5, 105, height - 10, panel.from) + box(218, 5, 105, height - 10, panel.to);
+      var extra = titleLines[panel.from] || titleLines[panel.to] || panel.fromScope || panel.toScope ? 17 : 0;
+      var height = 52 + panel.wires.length * 17 + extra;
+      var content = box(5, 5, 112, height - 10, panel.from, panel.fromScope && '示波器辅助电路') +
+        box(225, 5, 112, height - 10, panel.to, panel.toScope && '示波器辅助电路');
       panel.wires.forEach(function (wire, index) {
-        var y = 43 + index * 17;
-        content += wireLine(wire, [[110, y], [218, y]], [102, y + 4, 'end'], [226, y + 4]);
+        var y = 43 + extra + index * 17;
+        content += wireLine(wire, [[117, y], [225, y]], [109, y + 4, 'end'], [233, y + 4]);
       });
-      return svg(328, height, panel.from + '和' + panel.to + '的端子', content);
+      var names = displayRow(panel.wires[0].row);
+      return svg(342, height, (panel.from || names[2]) + '和' + (panel.to || names[3]) + '的端子', content);
     });
   }
 
   window.tdxLibraryWiring = {
+    deviceName: deviceName,
+    displayRow: displayRow,
+    describe: describe,
     groups: buildGroups,
     diagram: function (rows, groups, timerLed) {
       return (timerLed && timerDiagram(rows)) || diagramPanels(groups).join('');

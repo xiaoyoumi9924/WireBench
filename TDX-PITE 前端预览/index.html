@@ -11,10 +11,10 @@
 <script src="baodi-data.js" defer></script>
 <script src="asm-sources.js" defer></script>
 <script src="asm-encoding.js" defer></script>
+<script src="library-wiring.js" defer></script>
 <script src="preview.js" defer></script>
 <script src="reference-data.js" defer></script>
 <script src="diagnostic-data.js" defer></script>
-<script src="library-wiring.js" defer></script>
 <script src="recognition.js" defer></script>
 <script src="library-content.js" defer></script>
 <script src="library-combination-questions.js" defer></script>
@@ -344,11 +344,11 @@
           <div class="wire-head"><span><svg class="icon" aria-hidden="true"><use href="#i-alert" xlink:href="#i-alert"/></svg>断电后接线</span><a href="assets/FIG/P66.png" target="_blank" rel="noopener">查看实验 6 原图<svg class="icon" aria-hidden="true"><use href="#i-out" xlink:href="#i-out"/></svg></a></div>
           <div class="wire-table" aria-label="接线清单">
             <div class="wire-label"><span>起点</span><span>终点</span><small id="wire-progress">0 / 5 已核对</small></div>
-            <label><div><small>板载时钟</small><code>18.432 kHz</code></div><i></i><div><small>8254 定时器</small><code>CLK0</code></div><input type="checkbox" aria-label="板载时钟接 8254 CLK0"></label>
-            <label><div><small>8254 定时器</small><code>OUT0</code></div><i></i><div><small>系统主 8259</small><code>MIR7</code></div><input type="checkbox" aria-label="8254 OUT0 接系统主 8259 MIR7"></label>
-            <label><div><small>系统片选</small><code id="wire-pit">IOY0</code></div><i></i><div><small>8254 定时器</small><code>CS</code></div><input type="checkbox" aria-label="核对 8254 片选"></label>
-            <label><div><small>系统片选</small><code id="wire-ppi">IOY1</code></div><i></i><div><small>8255 并行接口</small><code>CS</code></div><input type="checkbox" aria-label="核对 8255 片选"></label>
-            <label><div><small>8255 并行接口</small><code>PB0…PB7</code></div><i></i><div><small>LED 模块</small><code>D0…D7</code></div><input type="checkbox" aria-label="8255 PB0 至 PB7 连接 LED D0 至 D7"></label>
+            <label><div><small>系统总线</small><code>18.432KHz</code></div><i></i><div><small>8254单元</small><code>CLK0</code></div><input type="checkbox" aria-label="系统总线 18.432KHz 接 8254单元 CLK0"></label>
+            <label><div><small>8254单元</small><code>OUT0</code></div><i></i><div><small>系统总线</small><code>MIR7</code></div><input type="checkbox" aria-label="8254单元 OUT0 接系统总线 MIR7"></label>
+            <label><div><small>系统总线</small><code id="wire-pit">IOY0</code></div><i></i><div><small>8254单元</small><code>CS</code></div><input type="checkbox" aria-label="核对 8254单元 CS"></label>
+            <label><div><small>系统总线</small><code id="wire-ppi">IOY1</code></div><i></i><div><small>8255单元</small><code>CS</code></div><input type="checkbox" aria-label="核对 8255单元 CS"></label>
+            <label><div><small>8255单元</small><code>PB0…PB7</code></div><i></i><div><small>开关及LED显示单元</small><code>D0…D7</code></div><input type="checkbox" aria-label="8255单元 PB0 至 PB7 接开关及LED显示单元 D0 至 D7"></label>
           </div>
           <details class="bus"><summary>展开共用总线与实验 1 接线图</summary><p>按讲义为 8254 和 8255 接上数据线 <code>XD0</code> 至 <code>XD7</code>、地址线 <code>XA1/XA2</code>，以及 IOW#、IOR#。检查共地与 GATE0 板载上拉。</p><a href="assets/FIG/P48.png" target="_blank" rel="noopener">查看实验 1 原图</a></details>
         </div>

@@ -639,7 +639,7 @@
   }
 
   function wireRow(wire) {
-    return wire[0] + ' ' + wire[2] + ' → ' + wire[1] + ' ' + wire[3];
+    return window.tdxLibraryWiring.describe(wire, ' → ');
   }
 
   function renderWiring(study, id, plan) {
